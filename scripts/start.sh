@@ -26,5 +26,6 @@ echo
 echo "Gaspirator started:"
 echo "  Web site : http://localhost:5173"
 echo "  API      : http://localhost:8000/docs"
+echo "  Contract : http://localhost:8081"
 echo "  E-mails  : http://localhost:8025"
 echo "Logs : docker compose logs -f    Stop : docker compose down"

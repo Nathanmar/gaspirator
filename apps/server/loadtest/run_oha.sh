@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# oha scenarios of Charge.md. Usage: loadtest/run_oha.sh [base_url] [out_dir] [scenario...]
+# oha scenarios of docs/charge.md. Usage: loadtest/run_oha.sh [base_url] [out_dir] [scenario...]
 # Needs a database seeded with loadtest/seed.py and an API running on it in the docker
 # container $CONTAINER (restarted before each scenario, so that a saturated run cannot
 # spoil the next one). Scenarios: o1 o2 o2long (default), o6 (4 workers API, with
@@ -52,7 +52,7 @@ for scenario in $SCENARIOS; do
             AUTH="Authorization: Bearer $(token)"
             run "o2-search-c$c-90s" -z 90s -c "$c" -H "$AUTH" "$SEARCH"
         done ;;
-    o6) # Same search with 4 uvicorn workers, no --reload (see Charge.md).
+    o6) # Same search with 4 uvicorn workers, no --reload (see docs/charge.md).
         for c in 50 100 200; do
             fresh
             AUTH="Authorization: Bearer $(token)"

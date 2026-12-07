@@ -1,10 +1,6 @@
 # Tests de charge de l'API
 
-Campagne du 17/11/2026 sur la branche `develop` (commit `1d0d72c`), puis rejouée avec
-la correction de la branche `test/load-testing` (section « Après correction »). Les scripts, le jeu de
-données et les résultats bruts sont dans [`apps/server/loadtest/`](apps/server/loadtest/).
-
-## Ce que l'on juge
+## Cas testés
 
 | #   | Scénario                                                                                                                     | Outil                                | Question posée                                                                                            |
 | --- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------- |
@@ -34,7 +30,7 @@ pool SQLAlchemy par défaut (5 connexions + 10 en débordement, attente maximale
 Variante S4 : la même image lancée avec
 `uvicorn app.main:app --workers 4`, sans `--reload`.
 
-Données (`loadtest/seed.py`, graine fixe) :
+Données (`loadtest/seed.py`, seed fixe) :
 
 - 50 associations validées à Lyon ;
 - 500 fournisseurs répartis à ±30 km autour de Lyon, avec 2 000 lots disponibles ;

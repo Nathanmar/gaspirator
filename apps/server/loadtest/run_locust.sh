@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# locust scenarios of Charge.md. Usage: loadtest/run_locust.sh [base_url] [out_dir] [scenario...]
+# locust scenarios of docs/charge.md. Usage: loadtest/run_locust.sh [base_url] [out_dir] [scenario...]
 # Scenarios: l1 (brief's Association, ramp to 200 users), l1w4 (the same against the
 # 4 workers API: CONTAINER=gaspirator-load-api-w4). The reservation race is
-# loadtest/locust_race.py, see Charge.md.
+# loadtest/locust_race.py, see docs/charge.md.
 set -euo pipefail
 
 BASE=${1:-http://localhost:8001}

@@ -1,4 +1,4 @@
-"""Locust scenarios of Charge.md.
+"""Locust scenarios of docs/charge.md.
 
     uvx locust -f loadtest/locustfile.py --host http://localhost:8001 --headless \
         -u 200 -r 5 -t 3m --csv loadtest/results/l1-association Association
