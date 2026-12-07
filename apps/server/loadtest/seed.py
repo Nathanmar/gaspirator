@@ -1,4 +1,4 @@
-"""Seed a dedicated database for the load tests (see Charge.md).
+"""Seed a dedicated database for the load tests (see docs/charge.md).
 
 Creates `--associations` association managers (loadtest-asso-<i>@example.com, approved,
 password `loadtest-password`) in Lyon and `--suppliers` suppliers spread at random within

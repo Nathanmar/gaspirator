@@ -1,5 +1,7 @@
 # Gaspirator
 
+[![CI](https://github.com/Nathanmar/gaspirator/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/Nathanmar/gaspirator/actions/workflows/ci.yml)
+
 A Too Good To Go for donations: food **suppliers** (canteens, hospitals, supermarkets…) publish their surplus as lots, and **charities** book them and come to collect them.
 
 Links: [GitHub Project](https://github.com/users/Nathanmar/projects/3) · [Notion](https://app.notion.com/p/Projet-409243b4cee0809bb06ee2814d7a2789)
@@ -19,7 +21,7 @@ The project was generated with Better Fullstack; `bts.jsonc` describes the stack
 
 ## Getting started
 
-Requires [Docker](https://docs.docker.com/get-started/get-docker/) (Compose v2).
+Requires [Docker](https://docs.docker.com/get-started/get-docker/) 27 or later, with Docker Compose v2 or later (tested with Docker 27.3.1 and Compose 5.6.1).
 
 ```sh
 ./scripts/start.sh
@@ -28,7 +30,8 @@ Requires [Docker](https://docs.docker.com/get-started/get-docker/) (Compose v2).
 | What                         | Address                                                         |
 | ---------------------------- | --------------------------------------------------------------- |
 | Web app                      | `http://localhost:5173`                                         |
-| API                          | `http://localhost:8000`, interactive docs at `/docs`            |
+| API contract (Redoc)         | [`http://localhost:8081`](http://localhost:8081), built from [`openapi.yaml`](openapi.yaml) |
+| API                          | `http://localhost:8000`, Swagger UI generated from the code at [`/docs`](http://localhost:8000/docs) |
 | Prism (validation proxy)     | `http://localhost:4010`                                         |
 | Mailpit (e-mails caught)     | `http://localhost:8025`, SMTP on `localhost:1025`               |
 | PostgreSQL                   | `localhost:5432` (user `postgres`, password `postgres`, database `gaspirator`) |
@@ -72,7 +75,7 @@ For a supplier, insert into `suppliers` (adding `supplier_type` to both column l
 
 ## Tests and lint
 
-Requires Node.js 24, [pnpm](https://pnpm.io) 10.19.0 and [uv](https://docs.astral.sh/uv/) on the machine.
+Requires Node.js 24, [pnpm](https://pnpm.io) 10.19.0 and [uv](https://docs.astral.sh/uv/) 0.9.17 or later (the version of the server image) on the machine.
 
 ```sh
 pnpm install

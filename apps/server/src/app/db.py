@@ -48,7 +48,7 @@ class ConcurrencyLimit:
     pool of 40 threads, and a request keeps its connection from one step to the next. With
     more requests in flight than connections, every thread can end up waiting for a
     connection held by requests that wait for a thread: the API freezes until the pool
-    timeout (30 s), then answers 500 (see Charge.md). Waiting here takes no thread, and a
+    timeout (30 s), then answers 500 (see docs/charge.md). Waiting here takes no thread, and a
     thread never waits for a connection as long as `limit` <= DB_CONNECTIONS <= 40.
     """
 

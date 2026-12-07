@@ -58,6 +58,18 @@ services:
       - backend
     restart: unless-stopped
 
+  # Readable contract: Redoc page built from openapi.yaml (not from the FastAPI code).
+  redoc:
+    container_name: redoc
+    image: redocly/redoc:3.3.0
+    environment:
+      SPEC_URL: openapi.yaml
+    volumes:
+      - ./openapi.yaml:/usr/share/nginx/html/openapi.yaml:ro
+    ports:
+      - "8081:80"
+    restart: unless-stopped
+
   db:
     container_name: db
     image: postgres:18-alpine

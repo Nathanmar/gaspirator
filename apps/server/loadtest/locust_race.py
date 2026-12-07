@@ -1,4 +1,4 @@
-"""Reservation race of Charge.md: RACE_USERS associations reserve, at the same instant, the
+"""Reservation race of docs/charge.md: RACE_USERS associations reserve, at the same instant, the
 last portion of each lot of supplier 1 ("Fournisseur course", see loadtest/seed.py).
 
     uvx locust -f loadtest/locust_race.py --host http://localhost:8001 --headless \

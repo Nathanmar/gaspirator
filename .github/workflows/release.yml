@@ -62,7 +62,6 @@ jobs:
       name: web
       context: .
       dockerfile: apps/web/Dockerfile.vite
-      strict: true
       push: ${{ github.event_name == 'push' }}
       version: ${{ needs.version.outputs.version }}
 
@@ -78,7 +77,6 @@ jobs:
       name: server
       context: apps/server
       dockerfile: apps/server/Dockerfile
-      strict: true
       push: ${{ github.event_name == 'push' }}
       version: ${{ needs.version.outputs.version }}
 
