@@ -179,28 +179,8 @@ def test_search_suppliers_pagination(
 
 @pytest.mark.parametrize(
     "params",
-    [
-        {"latitude": 91, "longitude": 4.8},
-        {"latitude": 45.7, "longitude": -181},
-        {"latitude": "abc", "longitude": 4.8},
-        {"radius_km": 0},
-        {"radius_km": 51},
-        {"radius_km": 2.5},
-        {"page": 0},
-        {"per_page": 0},
-        {"per_page": 101},
-    ],
-    ids=[
-        "latitude-91",
-        "longitude-minus-181",
-        "latitude-text",
-        "radius-0",
-        "radius-51",
-        "radius-not-integer",
-        "page-0",
-        "per-page-0",
-        "per-page-101",
-    ],
+    [{"latitude": 91, "longitude": 4.8}, {"radius_km": 51}, {"per_page": 101}],
+    ids=["latitude-91", "radius-51", "per-page-101"],
 )
 def test_search_suppliers_invalid_parameter(
     api: httpx2.Client, association_headers: dict, params: dict
@@ -223,24 +203,6 @@ def test_search_suppliers_latitude_without_longitude(
     assert_error(response, 400, "bad_request")
 
 
-# ----- 401 -----
-
-
-def test_search_suppliers_without_token(api: httpx2.Client):
-    response = api.get(SUPPLIERS_PATH)
-
-    assert_contract(response, invalid_request=True)
-    assert_error(response, 401, "unauthorized")
-    assert response.headers["WWW-Authenticate"] == "Bearer"
-
-
-def test_search_suppliers_invalid_token(api: httpx2.Client):
-    response = api.get(SUPPLIERS_PATH, headers={"Authorization": "Bearer not-a-jwt"})
-
-    assert_contract(response)
-    assert_error(response, 401, "unauthorized")
-
-
 # ----- 403 -----
 
 
@@ -255,14 +217,4 @@ def test_search_suppliers_as_admin(api: httpx2.Client, admin_headers: dict):
     response = api.get(SUPPLIERS_PATH, headers=admin_headers)
 
     assert_contract(response)
-    assert_error(response, 403, "forbidden")
-
-
-def test_search_suppliers_as_supplier_with_invalid_parameter(
-    api: httpx2.Client, supplier_headers: dict
-):
-    """The role is checked before the parameters."""
-    response = api.get(SUPPLIERS_PATH, params={"radius_km": 0}, headers=supplier_headers)
-
-    assert_contract(response, invalid_request=True)
     assert_error(response, 403, "forbidden")

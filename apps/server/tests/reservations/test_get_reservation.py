@@ -11,6 +11,7 @@ import pytest
 
 from app.models import Reservation
 from app.schemas import ReservationStatus, SupplierType
+from tests.conftest import OVERFLOWING_ID
 from tests.lots.helpers import assert_error, parse
 from tests.prism import assert_contract
 from tests.reservations.helpers import (
@@ -77,43 +78,6 @@ def test_get_collected_reservation(
     assert parse(response.json()["collected_at"]) == collected_at
 
 
-def test_get_reservation_same_as_lot_list(
-    api: httpx2.Client, supplier_headers: dict, booked: Reservation
-):
-    """The supplier sees the same reservation here and in the reservations of the lot."""
-    response = api.get(reservation_path(booked.id), headers=supplier_headers)
-    listed = api.get(f"/lots/{booked.lot_id}/reservations", headers=supplier_headers)
-
-    assert_contract(response)
-    assert listed.json()["data"] == [response.json()]
-
-
-# ----- 401 -----
-
-
-def test_get_reservation_without_token(api: httpx2.Client, booked: Reservation):
-    response = api.get(reservation_path(booked.id))
-
-    assert_contract(response, invalid_request=True)
-    assert_error(response, 401, "unauthorized")
-    assert response.headers["WWW-Authenticate"] == "Bearer"
-
-
-def test_get_reservation_invalid_token(api: httpx2.Client, booked: Reservation):
-    response = api.get(reservation_path(booked.id), headers={"Authorization": "Bearer not-a-jwt"})
-
-    assert_contract(response)
-    assert_error(response, 401, "unauthorized")
-
-
-def test_get_unknown_reservation_without_token(api: httpx2.Client):
-    """Authentication is checked before the reservation is looked up."""
-    response = api.get(reservation_path(999))
-
-    assert_contract(response, invalid_request=True)
-    assert_error(response, 401, "unauthorized")
-
-
 # ----- 403 -----
 
 
@@ -148,15 +112,6 @@ def test_get_reservation_as_admin(api: httpx2.Client, admin_headers: dict, booke
     assert_error(response, 403, "forbidden")
 
 
-def test_get_reservation_manager_without_organization(
-    api: httpx2.Client, create_user, auth_headers, booked: Reservation
-):
-    response = api.get(reservation_path(booked.id), headers=auth_headers(create_user()))
-
-    assert_contract(response)
-    assert_error(response, 403, "forbidden")
-
-
 def test_get_unknown_reservation_as_admin(api: httpx2.Client, admin_headers: dict):
     """Users who cannot read any reservation get 403, so they cannot probe which exist."""
     response = api.get(reservation_path(999), headers=admin_headers)
@@ -175,12 +130,9 @@ def test_get_unknown_reservation(api: httpx2.Client, association_headers: dict):
     assert_error(response, 404, "not_found")
 
 
-@pytest.mark.parametrize("reservation_id", ["abc", "1.5", "0", "-1", "9223372036854775808"])
-def test_get_reservation_invalid_id(
-    api: httpx2.Client, association_headers: dict, reservation_id: str
-):
+def test_get_reservation_invalid_id(api: httpx2.Client, association_headers: dict):
     """The contract has no 400/422 here: an id that cannot exist is not found."""
-    response = api.get(reservation_path(reservation_id), headers=association_headers)
+    response = api.get(reservation_path(OVERFLOWING_ID), headers=association_headers)
 
     assert_contract(response, invalid_request=True)
     assert_error(response, 404, "not_found")

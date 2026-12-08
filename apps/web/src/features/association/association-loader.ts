@@ -8,7 +8,9 @@ import type { Page } from "@/lib/api-client";
 
 import {
 	getReservation,
+	getSupplier,
 	listMyReservations,
+	listSupplierLots,
 	type Reservation,
 	type SupplierSearchResult,
 	searchSuppliers,
@@ -58,4 +60,14 @@ export function loadReservationHistory(): Promise<Reservation[]> {
 
 export function loadReservation(id: number): Promise<Reservation> {
 	return withSession("association", () => getReservation(id));
+}
+
+export function loadSupplierPage(id: number) {
+	return withSession("association", async () => {
+		const [supplier, lots] = await Promise.all([
+			getSupplier(id),
+			listSupplierLots(id),
+		]);
+		return { supplier, lots: lots.data };
+	});
 }

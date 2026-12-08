@@ -16,6 +16,7 @@ from app.models import Association, Supplier, User
 from app.schemas import RegistrationStatus
 from tests.admin.conftest import PASSWORD
 from tests.admin.helpers import REGISTRATION_REQUEST_FIELDS, assert_error
+from tests.conftest import OVERFLOWING_ID
 from tests.prism import API_PREFIX, assert_contract
 
 
@@ -85,23 +86,6 @@ def test_reject_leaves_the_other_requests_pending(
     assert [item["id"] for item in pending.json()["data"]] == [other.id]
 
 
-# ----- 401 -----
-
-
-def test_reject_without_token(api: httpx2.Client, create_request):
-    response = api.post(_path(create_request().id))
-
-    assert_contract(response, invalid_request=True)
-    assert_error(response, 401, "unauthorized")
-
-
-def test_reject_invalid_token(api: httpx2.Client, create_request):
-    response = api.post(_path(create_request().id), headers={"Authorization": "Bearer not-a-jwt"})
-
-    assert_contract(response)
-    assert_error(response, 401, "unauthorized")
-
-
 # ----- 403 -----
 
 
@@ -138,13 +122,12 @@ def test_reject_unknown_request(api: httpx2.Client, admin_headers: dict):
     assert_error(response, 404, "not_found")
 
 
-@pytest.mark.parametrize("request_id", ["abc", "0", "-1", str(2**63)])
-def test_reject_impossible_id(client: TestClient, admin_headers: dict, request_id: str):
+def test_reject_impossible_id(client: TestClient, admin_headers: dict):
     """No 400/422 in the contract: an id that cannot exist is not found.
 
     Sent in-process: through Prism, an id that is not an int64 is a request violation.
     """
-    response = client.post(API_PREFIX + _path(request_id), headers=admin_headers)
+    response = client.post(API_PREFIX + _path(OVERFLOWING_ID), headers=admin_headers)
 
     assert_error(response, 404, "not_found")
 

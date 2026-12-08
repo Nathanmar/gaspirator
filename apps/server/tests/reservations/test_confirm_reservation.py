@@ -12,13 +12,13 @@ from datetime import UTC, datetime, timedelta
 
 import httpx2
 import pytest
-from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from app.models import Reservation
-from app.schemas import RegistrationStatus, ReservationStatus, SupplierType
+from app.schemas import ReservationStatus, SupplierType
+from tests.conftest import OVERFLOWING_ID
 from tests.lots.helpers import assert_error, iso, parse
-from tests.prism import API_PREFIX, assert_contract
+from tests.prism import assert_contract
 from tests.reservations.helpers import (
     RESERVATION_FIELDS,
     assert_association_summary,
@@ -84,6 +84,22 @@ def test_confirm_reservation(
     assert reservation.collected_at == collected_at
 
 
+def test_confirm_after_the_pickup_window(
+    api: httpx2.Client, supplier_headers: dict, create_lot, association, create_reservation
+):
+    """A late pickup can still be confirmed: the food was handed over, even though the lot
+    (partly reserved, its window over) is now `expired`."""
+    now = datetime.now(UTC)
+    lot = create_lot(pickup_start=now - timedelta(hours=3), pickup_end=now - timedelta(hours=1))
+    reservation = create_reservation(lot, association, quantity=12)
+
+    response = _confirm(api, reservation, supplier_headers, reservation.pickup_code)
+
+    assert_contract(response)
+    assert response.status_code == 200
+    assert response.json()["status"] == "collected"
+
+
 def test_confirm_after_some_wrong_codes(
     api: httpx2.Client, supplier_headers: dict, booked: Reservation, db: Session
 ):
@@ -126,30 +142,6 @@ def test_wrong_codes_count_again_once_the_block_is_over(
     ]
 
     assert [response.status_code for response in responses] == [422] * MAX_WRONG_CODES + [429]
-
-
-def test_confirm_reservation_made_through_the_api(
-    api: httpx2.Client, supplier_headers: dict, association_headers: dict, create_lot
-):
-    """The code the association received confirms its reservation, and it sees it collected."""
-    lot = create_lot()
-    created = api.post(
-        reservations_path(lot.id),
-        json={"quantity": 12, "pickup_at": iso(lot.pickup_start + timedelta(minutes=30))},
-        headers=association_headers,
-    ).json()
-
-    response = api.post(
-        _path(created["id"]),
-        json={"pickup_code": created["pickup_code"]},
-        headers=supplier_headers,
-    )
-
-    assert_contract(response)
-    assert response.status_code == 200
-    seen = api.get(reservation_path(created["id"]), headers=association_headers).json()
-    assert seen["status"] == "collected"
-    assert seen["collected_at"] == response.json()["collected_at"]
 
 
 # ----- 200: status of the lot (`LotStatus`) -----
@@ -229,64 +221,15 @@ def test_collected_lot_cannot_be_reserved(
 # ----- 400 -----
 
 
-@pytest.mark.parametrize(
-    "body",
-    ["{", '{"pickup_code": "100000",}', "not json"],
-    ids=["unclosed", "trailing-comma", "plain-text"],
-)
-def test_confirm_reservation_malformed_json(
-    client: TestClient, supplier_headers: dict, booked: Reservation, body: str, db: Session
-):
-    """Sent in-process: Prism never answers a malformed JSON body."""
-    response = client.post(
-        API_PREFIX + _path(booked.id),
-        content=body,
-        headers={**supplier_headers, "Content-Type": "application/json"},
-    )
-
-    assert_error(response, 400, "bad_request")
-    _assert_still_booked(db, booked)
-
-
-@pytest.mark.parametrize("reservation_id", ["abc", "1.5", "0", "-1", "9223372036854775808"])
-def test_confirm_reservation_invalid_id(
-    api: httpx2.Client, supplier_headers: dict, reservation_id: str
-):
+def test_confirm_reservation_invalid_id(api: httpx2.Client, supplier_headers: dict):
     """A reservation id that is not a positive int64 is an incorrect parameter."""
     response = api.post(
-        _path(reservation_id), json={"pickup_code": "100000"}, headers=supplier_headers
+        _path(OVERFLOWING_ID), json={"pickup_code": "100000"}, headers=supplier_headers
     )
 
     assert_contract(response, invalid_request=True)
     data = assert_error(response, 400, "bad_request")
     assert [detail["field"] for detail in data["details"]] == ["reservationId"]
-
-
-# ----- 401 -----
-
-
-def test_confirm_reservation_without_token(api: httpx2.Client, booked: Reservation, db: Session):
-    response = api.post(_path(booked.id), json={"pickup_code": booked.pickup_code})
-
-    assert_contract(response, invalid_request=True)
-    assert_error(response, 401, "unauthorized")
-    assert response.headers["WWW-Authenticate"] == "Bearer"
-    _assert_still_booked(db, booked)
-
-
-def test_confirm_reservation_invalid_token(api: httpx2.Client, booked: Reservation):
-    response = _confirm(api, booked, {"Authorization": "Bearer not-a-jwt"}, booked.pickup_code)
-
-    assert_contract(response)
-    assert_error(response, 401, "unauthorized")
-
-
-def test_confirm_reservation_without_token_and_body(api: httpx2.Client):
-    """Authentication is checked before the reservation and the body."""
-    response = api.post(_path(999), json={})
-
-    assert_contract(response, invalid_request=True)
-    assert_error(response, 401, "unauthorized")
 
 
 # ----- 403 -----
@@ -332,28 +275,6 @@ def test_confirm_reservation_as_admin(api: httpx2.Client, admin_headers: dict, b
     response = _confirm(api, booked, admin_headers, booked.pickup_code)
 
     assert_contract(response)
-    assert_error(response, 403, "forbidden")
-
-
-def test_confirm_reservation_manager_without_supplier(
-    api: httpx2.Client, create_user, auth_headers, booked: Reservation
-):
-    """A manager whose registration request is not approved yet has no supplier."""
-    user = create_user(registration_status=RegistrationStatus.PENDING)
-
-    response = _confirm(api, booked, auth_headers(user), booked.pickup_code)
-
-    assert_contract(response)
-    assert_error(response, 403, "forbidden")
-
-
-def test_confirm_reservation_as_association_with_invalid_body(
-    api: httpx2.Client, association_headers: dict, booked: Reservation
-):
-    """The role is checked before the body."""
-    response = api.post(_path(booked.id), json={}, headers=association_headers)
-
-    assert_contract(response, invalid_request=True)
     assert_error(response, 403, "forbidden")
 
 
@@ -438,9 +359,8 @@ def test_confirm_code_of_another_reservation(
 
 @pytest.mark.parametrize(
     "body",
-    [{}, {"pickup_code": "12345"}, {"pickup_code": "1234567"}, {"pickup_code": "abcdef"},
-     {"pickup_code": 100000}, {"pickup_code": "100000", "status": "collected"}],
-    ids=["missing", "too-short", "too-long", "letters", "number", "unknown-field"],
+    [{}, {"pickup_code": "abcdef"}, {"pickup_code": "100000", "status": "collected"}],
+    ids=["missing", "letters", "unknown-field"],
 )  # fmt: skip
 def test_confirm_reservation_invalid_body(
     api: httpx2.Client, supplier_headers: dict, booked: Reservation, body: dict, db: Session

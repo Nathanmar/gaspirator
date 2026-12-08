@@ -4,10 +4,14 @@ import {
 	formatDate,
 	formatDateTime,
 	formatDistance,
+	formatElapsed,
+	formatLegalId,
 	formatMonth,
 	formatPickupCode,
 	formatPickupWindow,
 	formatQuantity,
+	formatSoon,
+	formatUseBy,
 } from "@/lib/format";
 
 // French typography puts non-breaking spaces before units: compare with plain spaces.
@@ -82,8 +86,64 @@ describe("formatDate", () => {
 	});
 });
 
+describe("formatSoon", () => {
+	// Monday 2 November 2026, 10:00 in Lyon.
+	const now = new Date("2026-11-02T09:00:00Z");
+
+	it.each([
+		["2026-11-02T13:00:00Z", "aujourd'hui à 14:00"],
+		["2026-11-03T13:00:00Z", "demain à 14:00"],
+		["2026-11-05T13:00:00Z", "jeu. 5 nov. à 14:00"],
+	])("tells how soon %s is", (iso, expected) => {
+		expect(plain(formatSoon(iso, now))).toBe(expected);
+	});
+
+	it("goes by the day in Lyon, not in UTC", () => {
+		// 23:30 UTC is already tomorrow, 00:30, in Lyon.
+		expect(plain(formatSoon("2026-11-02T23:30:00Z", now))).toBe(
+			"demain à 00:30",
+		);
+	});
+});
+
+describe("formatUseBy", () => {
+	const now = new Date("2026-11-02T09:00:00Z");
+
+	it.each([
+		["2026-11-02", "aujourd'hui"],
+		["2026-11-03", "demain"],
+		["2026-11-04", "mer. 4 nov."],
+	])("tells how soon the use-by date %s is", (date, expected) => {
+		expect(plain(formatUseBy(date, now))).toBe(expected);
+	});
+});
+
 describe("formatPickupCode", () => {
 	it("splits the code in two groups of three digits, easier to read out", () => {
 		expect(plain(formatPickupCode("482913"))).toBe("482 913");
+	});
+});
+
+describe("formatElapsed", () => {
+	const now = Date.parse("2026-12-02T09:00:00Z");
+
+	it.each([
+		["2026-12-02T08:59:30Z", "à l'instant"],
+		["2026-12-02T08:30:00Z", "il y a 30 minutes"],
+		["2026-12-02T06:00:00Z", "il y a 3 heures"],
+		["2026-12-01T06:00:00Z", "hier"],
+		["2026-11-30T09:00:00Z", "il y a 2 jours"],
+	])("tells how long ago %s was", (iso, expected) => {
+		expect(formatElapsed(iso, now)).toBe(expected);
+	});
+});
+
+describe("formatLegalId", () => {
+	it("groups a SIRET as SIREN then NIC", () => {
+		expect(plain(formatLegalId("26750031200017"))).toBe("267 500 312 00017");
+	});
+
+	it("leaves an RNA number as it is", () => {
+		expect(formatLegalId("W751234567")).toBe("W751234567");
 	});
 });

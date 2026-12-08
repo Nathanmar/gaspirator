@@ -46,32 +46,14 @@ The API fills an empty database with 10 suppliers and 5 associations around Pari
 
 Every account uses the password `gaspirator-dev`: `admin@example.org` (admin), the managers of the suppliers (e.g. `cantine.voltaire@example.org`) and of the associations (e.g. `solidarite.paris-est@example.org`); the full list is in `apps/server/src/app/seed.py`. The production image never seeds: `SEED_DEV_DATA` is false by default.
 
-### Approving an account
+### Back-office
 
-A new account stays `pending` until an admin approves it. Until the admin routes exist, approve one in the database: like the approve route, this creates the association from the request (its address and geocoded position) and links it to the request and the user.
+A new account stays `pending` until an admin approves it. Log in at `http://localhost:5173/login` with `admin@example.org` (password `gaspirator-dev`) to open the back-office (`/admin`):
 
-```sh
-docker compose exec -T db psql -U postgres -d gaspirator -v email=marie.dupont@example.org <<'SQL'
+- **Demandes d'inscription**: the pending requests, with what is needed to check each organization (SIRET or RNA number on the Annuaire des entreprises, address on a map). Accepting one creates the supplier or the association and activates the account; rejecting it closes the request. Either way, the applicant gets an e-mail (see it in Mailpit).
+- **Organisations**, **Lots**, **Réservations**: marked **MOCKED**. Their routes are only in the full contract (`openapi.yml` on `feat/contract`, US-08) and the API does not serve them yet, so these pages show simulated data shaped like that contract (`apps/web/src/features/admin/back-office-mock.ts`).
 
-begin;
-with request as (
-  select r.* from registration_requests r join users u on u.id = r.user_id
-  where lower(u.email) = lower(:'email')
-), created as (
-  insert into associations (name, legal_id, street, postal_code, city, latitude, longitude, contact_phone)
-  select organization_name, legal_id, street, postal_code, city, latitude, longitude, contact_phone from request
-  returning id
-)
-update registration_requests
-set status = 'approved', association_id = (select id from created), decided_at = now()
-where id = (select id from request);
-update users u set association_id = r.association_id
-from registration_requests r where r.user_id = u.id and lower(u.email) = lower(:'email');
-commit;
-SQL
-```
-
-For a supplier, insert into `suppliers` (adding `supplier_type` to both column lists) and set `supplier_id` instead of `association_id`. Requests sent before the address lookup may have no position: send them again.
+Requests sent before the address lookup may have no position and cannot be approved: send them again.
 
 ## Tests and lint
 
@@ -88,6 +70,16 @@ pnpm setup:server
 | `pnpm test:server`  | API tests (pytest)  |
 | `pnpm lint`         | Lint the web app (Biome) |
 | `pnpm check:server` | Lint the API (Ruff) |
+
+### The contract is enforced
+
+Every request of the API tests goes through the Prism validation proxy, which checks it against `openapi.yaml`: any contract violation fails the `Test back / Server tests & contract (Python)` job. `main` requires that check, with `Lint` and `Test front`, before a pull request can be merged.
+
+The front is held to the same contract: `pnpm check-types` generates TypeScript types from `openapi.yaml` (`openapi-typescript`) and fails if a type of the front no longer matches its schema (`apps/web/src/lib/contract-checks.ts`), which fails `Test front`. A front reading a field the contract does not have is caught there.
+
+Proof: [#84](https://github.com/Nathanmar/gaspirator/pull/84) renamed `available_lots_count` to `lots_count` in the API without touching the contract. Prism reported the missing required property, 12 API tests failed and the merge was blocked. The pull request was closed without being merged.
+
+![Pull request #84: required checks failing, merging blocked](docs/images/contract-proof.png)
 
 ## Versioning
 

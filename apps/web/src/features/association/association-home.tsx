@@ -11,7 +11,7 @@ export function AssociationHome({
 	data: AssociationHomeData;
 	radius: number;
 }) {
-	const { firstname, association, reservations, suppliers } = data;
+	const { association, reservations, suppliers } = data;
 
 	return (
 		// data-fit-screen: SpaceLayout holds this page to the screen height and the left half on
@@ -19,9 +19,9 @@ export function AssociationHome({
 		<div data-fit-screen className="flex flex-col gap-10 lg:min-h-0 lg:flex-1">
 			<div>
 				<p className={eyebrowClass}>Espace association</p>
-				<h1 className={pageTitleClass}>Bonjour {firstname}</h1>
+				<h1 className={pageTitleClass}>{association.name}</h1>
 				<p className="mt-3 text-base leading-snug text-cream/70 md:text-lg">
-					{association.name} · {association.address.city}
+					{association.address.city}
 				</p>
 			</div>
 

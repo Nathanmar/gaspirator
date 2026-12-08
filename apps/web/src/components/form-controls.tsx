@@ -17,7 +17,7 @@ const labelClass =
 	"text-xs font-semibold tracking-[0.14em] text-cream/70 uppercase";
 
 const controlClass =
-	"h-12 w-full rounded-2xl border border-cream/15 bg-white/70 px-4 text-base text-cream outline-none transition-colors placeholder:text-cream/40 focus-visible:border-lime focus-visible:ring-2 focus-visible:ring-lime/30 aria-invalid:border-tomato aria-invalid:ring-2 aria-invalid:ring-tomato/20";
+	"h-12 w-full rounded-xl border border-cream/15 bg-white/70 px-4 text-base text-cream outline-none transition-colors placeholder:text-cream/40 focus-visible:border-lime focus-visible:ring-2 focus-visible:ring-lime/30 aria-invalid:border-tomato aria-invalid:ring-2 aria-invalid:ring-tomato/20";
 
 /** Main call to action: lime pill with a round arrow, like the landing page buttons. */
 export const primaryButtonClass =
@@ -199,7 +199,7 @@ export function ChoiceField<T extends string>({
 					<label
 						key={option.value}
 						className={cn(
-							"flex h-12 cursor-pointer items-center justify-center rounded-full border border-cream/15 bg-white/70 px-3 text-sm font-semibold transition-colors has-checked:text-ink has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-lime/40",
+							"flex h-12 cursor-pointer items-center justify-center rounded-xl border border-cream/15 bg-white/70 px-3 text-sm font-semibold transition-colors has-checked:text-ink has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-lime/40",
 							option.tone === "tomato"
 								? "has-checked:border-tomato has-checked:bg-tomato"
 								: "has-checked:border-lime has-checked:bg-lime",
@@ -245,7 +245,7 @@ export function CheckboxField({
 
 	return (
 		<div className="flex flex-col gap-2">
-			<label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-2xl border border-cream/15 bg-white/70 px-4 font-semibold has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-lime/40">
+			<label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-cream/15 bg-white/70 px-4 font-semibold has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-lime/40">
 				<input
 					id={id}
 					type="checkbox"

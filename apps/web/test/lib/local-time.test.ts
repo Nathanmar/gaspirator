@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { localDateTimeToIso, localToday } from "@/lib/local-time";
+import {
+	daysFromToday,
+	localDate,
+	localDateTimeToIso,
+	localToday,
+} from "@/lib/local-time";
 
 afterEach(() => {
 	vi.useRealTimers();
@@ -12,6 +17,23 @@ describe("localToday", () => {
 		vi.setSystemTime(new Date("2026-12-08T23:30:00Z"));
 
 		expect(localToday()).toBe("2026-12-09");
+	});
+});
+
+describe("localDate", () => {
+	it("is the day of an instant in Lyon", () => {
+		expect(localDate("2026-12-08T22:30:00Z")).toBe("2026-12-08");
+		expect(localDate("2026-12-08T23:30:00Z")).toBe("2026-12-09");
+	});
+});
+
+describe("daysFromToday", () => {
+	it("counts the days from today in Lyon to a date", () => {
+		const now = new Date("2026-12-08T23:30:00Z"); // 9 December, 00:30 in Lyon
+		expect(daysFromToday("2026-12-09", now)).toBe(0);
+		expect(daysFromToday("2026-12-10", now)).toBe(1);
+		expect(daysFromToday("2026-12-08", now)).toBe(-1);
+		expect(daysFromToday("2027-01-01", now)).toBe(23);
 	});
 });
 

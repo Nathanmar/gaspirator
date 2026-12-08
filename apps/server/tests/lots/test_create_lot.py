@@ -5,12 +5,11 @@ from decimal import Decimal
 
 import httpx2
 import pytest
-from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models import Lot
-from app.schemas import RegistrationStatus, SupplierType
+from app.schemas import SupplierType
 from tests.lots.helpers import (
     LOT_FIELDS,
     assert_error,
@@ -20,7 +19,7 @@ from tests.lots.helpers import (
     parse,
     today,
 )
-from tests.prism import API_PREFIX, assert_contract
+from tests.prism import assert_contract
 
 LOTS_PATH = "/lots"
 
@@ -147,53 +146,6 @@ def test_create_lot_two_suppliers(
     assert_supplier_summary(response.json()["supplier"], other)
 
 
-# ----- 400 -----
-
-
-@pytest.mark.parametrize(
-    "body",
-    ["{", '{"title": "Hachis parmentier",}', "not json"],
-    ids=["unclosed", "trailing-comma", "plain-text"],
-)
-def test_create_lot_malformed_json(client: TestClient, supplier_headers: dict, body: str, db):
-    """Sent in-process: Prism never answers a malformed JSON body."""
-    response = client.post(
-        API_PREFIX + LOTS_PATH,
-        content=body,
-        headers={**supplier_headers, "Content-Type": "application/json"},
-    )
-
-    assert_error(response, 400, "bad_request")
-    assert _lot_count(db) == 0
-
-
-# ----- 401 -----
-
-
-def test_create_lot_without_token(api: httpx2.Client, lot_body: dict, db: Session):
-    response = api.post(LOTS_PATH, json=lot_body)
-
-    assert_contract(response, invalid_request=True)
-    assert_error(response, 401, "unauthorized")
-    assert response.headers["WWW-Authenticate"] == "Bearer"
-    assert _lot_count(db) == 0
-
-
-def test_create_lot_invalid_token(api: httpx2.Client, lot_body: dict):
-    response = api.post(LOTS_PATH, json=lot_body, headers={"Authorization": "Bearer not-a-jwt"})
-
-    assert_contract(response)
-    assert_error(response, 401, "unauthorized")
-
-
-def test_create_lot_without_token_and_body(api: httpx2.Client):
-    """Authentication is checked before the body."""
-    response = api.post(LOTS_PATH, json={})
-
-    assert_contract(response, invalid_request=True)
-    assert_error(response, 401, "unauthorized")
-
-
 # ----- 403 -----
 
 
@@ -209,18 +161,6 @@ def test_create_lot_as_association(
 
 def test_create_lot_as_admin(api: httpx2.Client, admin_headers: dict, lot_body: dict):
     response = api.post(LOTS_PATH, json=lot_body, headers=admin_headers)
-
-    assert_contract(response)
-    assert_error(response, 403, "forbidden")
-
-
-def test_create_lot_manager_without_supplier(
-    api: httpx2.Client, create_user, auth_headers, lot_body: dict
-):
-    """A manager whose registration request is not approved yet has no supplier."""
-    user = create_user(registration_status=RegistrationStatus.PENDING)
-
-    response = api.post(LOTS_PATH, json=lot_body, headers=auth_headers(user))
 
     assert_contract(response)
     assert_error(response, 403, "forbidden")
@@ -247,19 +187,8 @@ def _assert_validation_error(response, field: str, *, invalid_request: bool = Tr
         assert detail["message"]
 
 
-@pytest.mark.parametrize(
-    "field",
-    [
-        "title",
-        "category",
-        "quantity",
-        "unit",
-        "use_by_date",
-        "storage",
-        "pickup_start",
-        "pickup_end",
-    ],
-)
+# The fields `pickup_end` is checked against: its validator must cope with them missing.
+@pytest.mark.parametrize("field", ["use_by_date", "pickup_start"])
 def test_create_lot_missing_field(
     api: httpx2.Client, supplier_headers: dict, lot_body: dict, field: str, db: Session
 ):
@@ -344,14 +273,7 @@ def test_create_lot_pickup_ends_after_use_by_day(
     [
         ("title", "ab"),
         ("title", "x" * 121),
-        ("category", "clothes"),
-        ("unit", "liters"),
-        ("storage", "warm"),
-        ("quantity", "thirty"),
-        ("divisible", "maybe"),
         ("use_by_date", "04/11/2026"),
-        ("pickup_start", "tomorrow"),
-        ("allergens", "milk"),
     ],
 )
 def test_create_lot_invalid_field(

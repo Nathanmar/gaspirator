@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import type { MapPin } from "@/components/landing/map/create-reserve-map";
@@ -47,7 +47,7 @@ function RadiusPicker({ radius }: { radius: number }) {
 }
 
 const panelClass =
-	"pointer-events-auto rounded-[28px] border border-cream/10 bg-ink/85 backdrop-blur-md";
+	"pointer-events-auto rounded-2xl border border-cream/10 bg-ink/85 backdrop-blur-md";
 
 /**
  * Suppliers around the association on a map one can move, shown even when there are none: title
@@ -143,11 +143,11 @@ export function SuppliersMap({
 									<p className={labelClass}>
 										{SUPPLIER_TYPE_LABELS[selected.supplier_type]}
 									</p>
-									<p className="mt-1 text-xl leading-tight font-bold tracking-[-0.02em] wrap-anywhere">
+									<p className="mt-1 text-xl leading-tight font-semibold tracking-[-0.02em] wrap-anywhere">
 										{selected.name}
 									</p>
 								</div>
-								<p className="shrink-0 text-3xl leading-none font-bold tracking-[-0.04em]">
+								<p className="shrink-0 text-3xl leading-none font-semibold tracking-[-0.04em]">
 									{formatDistance(selected.distance_km)}
 								</p>
 							</div>
@@ -164,6 +164,15 @@ export function SuppliersMap({
 								</p>
 								<PhoneLink phone={selected.contact_phone} />
 							</div>
+							<Link
+								to="/association/suppliers/$supplierId"
+								params={{ supplierId: selected.id }}
+								viewTransition
+								className="mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-lime px-5 text-sm font-semibold text-ink"
+							>
+								Voir les lots
+								<ArrowRight className="size-4" aria-hidden="true" />
+							</Link>
 						</div>
 					</section>
 				) : (

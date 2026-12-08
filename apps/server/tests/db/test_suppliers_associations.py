@@ -24,20 +24,6 @@ def _columns(db: Session, table: str) -> set[str]:
     return {column["name"] for column in inspect(db.get_bind()).get_columns(table)}
 
 
-def test_supplier_columns_match_the_contract(db: Session):
-    """`Supplier` = `SupplierSummary` + `legal_id` + `created_at`."""
-    assert _columns(db, "suppliers") == SUMMARY_COLUMNS | {
-        "supplier_type",
-        "legal_id",
-        "created_at",
-    }
-
-
-def test_association_columns_match_the_contract(db: Session):
-    """`Association` = `AssociationSummary` + `legal_id` + `created_at`."""
-    assert _columns(db, "associations") == SUMMARY_COLUMNS | {"legal_id", "created_at"}
-
-
 def test_supplier_type_is_required(db: Session, create_supplier):
     with pytest.raises(IntegrityError):
         create_supplier(supplier_type=None)

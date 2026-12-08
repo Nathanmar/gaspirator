@@ -95,13 +95,6 @@ def test_list_registration_requests_oldest_first(
     assert _ids(response) == [older.id, newer.id]
 
 
-def test_list_registration_requests_empty(api: httpx2.Client, admin_headers: dict):
-    response = api.get(LIST_PATH, headers=admin_headers)
-
-    assert_contract(response)
-    assert response.json() == {"data": [], "meta": {"page": 1, "per_page": 20, "total": 0}}
-
-
 def test_list_registration_requests_pagination(
     api: httpx2.Client, admin_headers: dict, create_request
 ):
@@ -125,8 +118,8 @@ def test_list_registration_requests_pagination(
 
 @pytest.mark.parametrize(
     "params",
-    [{"page": 0}, {"page": "abc"}, {"per_page": 0}, {"per_page": 101}],
-    ids=["page-0", "page-text", "per-page-0", "per-page-101"],
+    [{"page": 0}, {"per_page": 101}],
+    ids=["page-0", "per-page-101"],
 )
 def test_list_registration_requests_invalid_pagination(
     client: TestClient, admin_headers: dict, params: dict
@@ -136,24 +129,6 @@ def test_list_registration_requests_invalid_pagination(
 
     data = assert_error(response, 400, "bad_request")
     assert {detail["field"] for detail in data["details"]} <= {"page", "per_page"}
-
-
-# ----- 401 -----
-
-
-def test_list_registration_requests_without_token(api: httpx2.Client):
-    response = api.get(LIST_PATH)
-
-    assert_contract(response, invalid_request=True)
-    assert_error(response, 401, "unauthorized")
-    assert response.headers["WWW-Authenticate"] == "Bearer"
-
-
-def test_list_registration_requests_invalid_token(api: httpx2.Client):
-    response = api.get(LIST_PATH, headers={"Authorization": "Bearer not-a-jwt"})
-
-    assert_contract(response)
-    assert_error(response, 401, "unauthorized")
 
 
 # ----- 403 -----

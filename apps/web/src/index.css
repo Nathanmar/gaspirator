@@ -370,6 +370,21 @@ html.lenis body {
 	}
 }
 
+/* Steps of the publish form: the new step slides in from the side it comes from. */
+@keyframes step-in-next {
+	from {
+		opacity: 0;
+		transform: translateX(2.5rem);
+	}
+}
+
+@keyframes step-in-back {
+	from {
+		opacity: 0;
+		transform: translateX(-2.5rem);
+	}
+}
+
 @keyframes fade-up {
 	from {
 		opacity: 0;

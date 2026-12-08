@@ -2,17 +2,21 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import {
 	getReservation,
+	getSupplier,
 	listMyReservations,
+	listSupplierLots,
 	searchSuppliers,
 } from "@/features/association/association-api";
 import { useAuthStore } from "@/features/auth/auth-store";
 
 import {
+	canteen,
 	firstPage,
 	nearbySupplier,
 	soonReservation,
 } from "../../fixtures/association";
 import { tokens } from "../../fixtures/auth";
+import { availableLot } from "../../fixtures/lots";
 import { jsonResponse, mockFetch, requestedPaths } from "../../utils/fetch";
 
 beforeEach(() => {
@@ -58,5 +62,26 @@ describe("getReservation", () => {
 
 		await expect(getReservation(3)).resolves.toEqual(soonReservation);
 		expect(requestedPaths(fetchMock)).toEqual(["/reservations/3"]);
+	});
+});
+
+describe("getSupplier", () => {
+	it("gets the profile of a supplier, with its number of available lots", async () => {
+		const profile = { ...canteen, available_lots_count: 1 };
+		const fetchMock = mockFetch(jsonResponse(200, profile));
+
+		await expect(getSupplier(3)).resolves.toEqual(profile);
+		expect(requestedPaths(fetchMock)).toEqual(["/suppliers/3"]);
+	});
+});
+
+describe("listSupplierLots", () => {
+	it("lists the lots of a supplier that can still be booked", async () => {
+		const fetchMock = mockFetch(jsonResponse(200, { data: [availableLot] }));
+
+		await expect(listSupplierLots(3)).resolves.toEqual({
+			data: [availableLot],
+		});
+		expect(requestedPaths(fetchMock)).toEqual(["/suppliers/3/lots"]);
 	});
 });

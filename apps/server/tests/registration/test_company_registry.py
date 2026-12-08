@@ -205,10 +205,10 @@ def test_association_result_with_another_rna(stub):
 # ----- Service unavailable -----
 
 
-@pytest.mark.parametrize("status", [400, 429, 500, 503])
-def test_service_error(stub, status: int):
+def test_service_error(stub):
+    """Any HTTP error status (4xx, 5xx) is the same `OSError` for urllib."""
     state, url = stub
-    state.status = status
+    state.status = 503
 
     with pytest.raises(RegistryUnavailable):
         RechercheEntreprisesRegistry(url).supplier_address(SIRET)

@@ -10,19 +10,32 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AdminRouteRouteImport } from './routes/admin/route'
 import { Route as AssociationRouteRouteImport } from './routes/association/route'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as SupplierRouteRouteImport } from './routes/supplier/route'
+import { Route as AdminIndexRouteImport } from './routes/admin/index'
+import { Route as AdminLotsRouteImport } from './routes/admin/lots'
+import { Route as AdminRegistrationRequestsRouteImport } from './routes/admin/registration-requests'
+import { Route as AdminReservationsRouteImport } from './routes/admin/reservations'
 import { Route as AssociationIndexRouteImport } from './routes/association/index'
 import { Route as AssociationHistoryRouteImport } from './routes/association/history'
 import { Route as SupplierIndexRouteImport } from './routes/supplier/index'
+import { Route as AdminOrganizationsIndexRouteImport } from './routes/admin/organizations.index'
+import { Route as AdminOrganizationsOrganizationIdRouteImport } from './routes/admin/organizations.$organizationId'
 import { Route as AssociationReservationsReservationIdRouteImport } from './routes/association/reservations.$reservationId'
+import { Route as AssociationSuppliersSupplierIdRouteImport } from './routes/association/suppliers.$supplierId'
 import { Route as SupplierLotsNewRouteImport } from './routes/supplier/lots.new'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminRouteRoute = AdminRouteRouteImport.update({
+  id: '/admin',
+  path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AssociationRouteRoute = AssociationRouteRouteImport.update({
@@ -45,6 +58,27 @@ const SupplierRouteRoute = SupplierRouteRouteImport.update({
   path: '/supplier',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminLotsRoute = AdminLotsRouteImport.update({
+  id: '/lots',
+  path: '/lots',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminRegistrationRequestsRoute =
+  AdminRegistrationRequestsRouteImport.update({
+    id: '/registration-requests',
+    path: '/registration-requests',
+    getParentRoute: () => AdminRouteRoute,
+  } as any)
+const AdminReservationsRoute = AdminReservationsRouteImport.update({
+  id: '/reservations',
+  path: '/reservations',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
 const AssociationIndexRoute = AssociationIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -60,10 +94,27 @@ const SupplierIndexRoute = SupplierIndexRouteImport.update({
   path: '/',
   getParentRoute: () => SupplierRouteRoute,
 } as any)
+const AdminOrganizationsIndexRoute = AdminOrganizationsIndexRouteImport.update({
+  id: '/organizations/',
+  path: '/organizations/',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminOrganizationsOrganizationIdRoute =
+  AdminOrganizationsOrganizationIdRouteImport.update({
+    id: '/organizations/$organizationId',
+    path: '/organizations/$organizationId',
+    getParentRoute: () => AdminRouteRoute,
+  } as any)
 const AssociationReservationsReservationIdRoute =
   AssociationReservationsReservationIdRouteImport.update({
     id: '/reservations/$reservationId',
     path: '/reservations/$reservationId',
+    getParentRoute: () => AssociationRouteRoute,
+  } as any)
+const AssociationSuppliersSupplierIdRoute =
+  AssociationSuppliersSupplierIdRouteImport.update({
+    id: '/suppliers/$supplierId',
+    path: '/suppliers/$supplierId',
     getParentRoute: () => AssociationRouteRoute,
   } as any)
 const SupplierLotsNewRoute = SupplierLotsNewRouteImport.update({
@@ -74,78 +125,125 @@ const SupplierLotsNewRoute = SupplierLotsNewRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRouteRouteWithChildren
   '/association': typeof AssociationRouteRouteWithChildren
   '/supplier': typeof SupplierRouteRouteWithChildren
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
+  '/admin/lots': typeof AdminLotsRoute
+  '/admin/registration-requests': typeof AdminRegistrationRequestsRoute
+  '/admin/reservations': typeof AdminReservationsRoute
   '/association/history': typeof AssociationHistoryRoute
+  '/admin/': typeof AdminIndexRoute
   '/association/': typeof AssociationIndexRoute
   '/supplier/': typeof SupplierIndexRoute
+  '/admin/organizations/$organizationId': typeof AdminOrganizationsOrganizationIdRoute
   '/association/reservations/$reservationId': typeof AssociationReservationsReservationIdRoute
+  '/association/suppliers/$supplierId': typeof AssociationSuppliersSupplierIdRoute
   '/supplier/lots/new': typeof SupplierLotsNewRoute
+  '/admin/organizations/': typeof AdminOrganizationsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
+  '/admin/lots': typeof AdminLotsRoute
+  '/admin/registration-requests': typeof AdminRegistrationRequestsRoute
+  '/admin/reservations': typeof AdminReservationsRoute
   '/association/history': typeof AssociationHistoryRoute
+  '/admin': typeof AdminIndexRoute
   '/association': typeof AssociationIndexRoute
   '/supplier': typeof SupplierIndexRoute
+  '/admin/organizations/$organizationId': typeof AdminOrganizationsOrganizationIdRoute
   '/association/reservations/$reservationId': typeof AssociationReservationsReservationIdRoute
+  '/association/suppliers/$supplierId': typeof AssociationSuppliersSupplierIdRoute
   '/supplier/lots/new': typeof SupplierLotsNewRoute
+  '/admin/organizations': typeof AdminOrganizationsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/admin': typeof AdminRouteRouteWithChildren
   '/association': typeof AssociationRouteRouteWithChildren
   '/supplier': typeof SupplierRouteRouteWithChildren
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
+  '/admin/lots': typeof AdminLotsRoute
+  '/admin/registration-requests': typeof AdminRegistrationRequestsRoute
+  '/admin/reservations': typeof AdminReservationsRoute
   '/association/history': typeof AssociationHistoryRoute
+  '/admin/': typeof AdminIndexRoute
   '/association/': typeof AssociationIndexRoute
   '/supplier/': typeof SupplierIndexRoute
+  '/admin/organizations/$organizationId': typeof AdminOrganizationsOrganizationIdRoute
   '/association/reservations/$reservationId': typeof AssociationReservationsReservationIdRoute
+  '/association/suppliers/$supplierId': typeof AssociationSuppliersSupplierIdRoute
   '/supplier/lots/new': typeof SupplierLotsNewRoute
+  '/admin/organizations/': typeof AdminOrganizationsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/admin'
     | '/association'
     | '/supplier'
     | '/login'
     | '/register'
+    | '/admin/lots'
+    | '/admin/registration-requests'
+    | '/admin/reservations'
     | '/association/history'
+    | '/admin/'
     | '/association/'
     | '/supplier/'
+    | '/admin/organizations/$organizationId'
     | '/association/reservations/$reservationId'
+    | '/association/suppliers/$supplierId'
     | '/supplier/lots/new'
+    | '/admin/organizations/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/login'
     | '/register'
+    | '/admin/lots'
+    | '/admin/registration-requests'
+    | '/admin/reservations'
     | '/association/history'
+    | '/admin'
     | '/association'
     | '/supplier'
+    | '/admin/organizations/$organizationId'
     | '/association/reservations/$reservationId'
+    | '/association/suppliers/$supplierId'
     | '/supplier/lots/new'
+    | '/admin/organizations'
   id:
     | '__root__'
     | '/'
+    | '/admin'
     | '/association'
     | '/supplier'
     | '/login'
     | '/register'
+    | '/admin/lots'
+    | '/admin/registration-requests'
+    | '/admin/reservations'
     | '/association/history'
+    | '/admin/'
     | '/association/'
     | '/supplier/'
+    | '/admin/organizations/$organizationId'
     | '/association/reservations/$reservationId'
+    | '/association/suppliers/$supplierId'
     | '/supplier/lots/new'
+    | '/admin/organizations/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AdminRouteRoute: typeof AdminRouteRouteWithChildren
   AssociationRouteRoute: typeof AssociationRouteRouteWithChildren
   SupplierRouteRoute: typeof SupplierRouteRouteWithChildren
   LoginRoute: typeof LoginRoute
@@ -159,6 +257,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/association': {
@@ -189,6 +294,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SupplierRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/': {
+      id: '/admin/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/lots': {
+      id: '/admin/lots'
+      path: '/lots'
+      fullPath: '/admin/lots'
+      preLoaderRoute: typeof AdminLotsRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/registration-requests': {
+      id: '/admin/registration-requests'
+      path: '/registration-requests'
+      fullPath: '/admin/registration-requests'
+      preLoaderRoute: typeof AdminRegistrationRequestsRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/reservations': {
+      id: '/admin/reservations'
+      path: '/reservations'
+      fullPath: '/admin/reservations'
+      preLoaderRoute: typeof AdminReservationsRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
     '/association/': {
       id: '/association/'
       path: '/'
@@ -210,11 +343,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SupplierIndexRouteImport
       parentRoute: typeof SupplierRouteRoute
     }
+    '/admin/organizations/': {
+      id: '/admin/organizations/'
+      path: '/organizations'
+      fullPath: '/admin/organizations/'
+      preLoaderRoute: typeof AdminOrganizationsIndexRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/organizations/$organizationId': {
+      id: '/admin/organizations/$organizationId'
+      path: '/organizations/$organizationId'
+      fullPath: '/admin/organizations/$organizationId'
+      preLoaderRoute: typeof AdminOrganizationsOrganizationIdRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
     '/association/reservations/$reservationId': {
       id: '/association/reservations/$reservationId'
       path: '/reservations/$reservationId'
       fullPath: '/association/reservations/$reservationId'
       preLoaderRoute: typeof AssociationReservationsReservationIdRouteImport
+      parentRoute: typeof AssociationRouteRoute
+    }
+    '/association/suppliers/$supplierId': {
+      id: '/association/suppliers/$supplierId'
+      path: '/suppliers/$supplierId'
+      fullPath: '/association/suppliers/$supplierId'
+      preLoaderRoute: typeof AssociationSuppliersSupplierIdRouteImport
       parentRoute: typeof AssociationRouteRoute
     }
     '/supplier/lots/new': {
@@ -227,10 +381,33 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AdminRouteRouteChildren {
+  AdminLotsRoute: typeof AdminLotsRoute
+  AdminRegistrationRequestsRoute: typeof AdminRegistrationRequestsRoute
+  AdminReservationsRoute: typeof AdminReservationsRoute
+  AdminIndexRoute: typeof AdminIndexRoute
+  AdminOrganizationsOrganizationIdRoute: typeof AdminOrganizationsOrganizationIdRoute
+  AdminOrganizationsIndexRoute: typeof AdminOrganizationsIndexRoute
+}
+
+const AdminRouteRouteChildren: AdminRouteRouteChildren = {
+  AdminLotsRoute: AdminLotsRoute,
+  AdminRegistrationRequestsRoute: AdminRegistrationRequestsRoute,
+  AdminReservationsRoute: AdminReservationsRoute,
+  AdminIndexRoute: AdminIndexRoute,
+  AdminOrganizationsOrganizationIdRoute: AdminOrganizationsOrganizationIdRoute,
+  AdminOrganizationsIndexRoute: AdminOrganizationsIndexRoute,
+}
+
+const AdminRouteRouteWithChildren = AdminRouteRoute._addFileChildren(
+  AdminRouteRouteChildren,
+)
+
 interface AssociationRouteRouteChildren {
   AssociationHistoryRoute: typeof AssociationHistoryRoute
   AssociationIndexRoute: typeof AssociationIndexRoute
   AssociationReservationsReservationIdRoute: typeof AssociationReservationsReservationIdRoute
+  AssociationSuppliersSupplierIdRoute: typeof AssociationSuppliersSupplierIdRoute
 }
 
 const AssociationRouteRouteChildren: AssociationRouteRouteChildren = {
@@ -238,6 +415,7 @@ const AssociationRouteRouteChildren: AssociationRouteRouteChildren = {
   AssociationIndexRoute: AssociationIndexRoute,
   AssociationReservationsReservationIdRoute:
     AssociationReservationsReservationIdRoute,
+  AssociationSuppliersSupplierIdRoute: AssociationSuppliersSupplierIdRoute,
 }
 
 const AssociationRouteRouteWithChildren =
@@ -259,6 +437,7 @@ const SupplierRouteRouteWithChildren = SupplierRouteRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AdminRouteRoute: AdminRouteRouteWithChildren,
   AssociationRouteRoute: AssociationRouteRouteWithChildren,
   SupplierRouteRoute: SupplierRouteRouteWithChildren,
   LoginRoute: LoginRoute,

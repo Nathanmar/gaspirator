@@ -43,6 +43,10 @@ TEST_DATABASE_URL = os.getenv(
 
 REGISTRATION_URL = "/api/v1/registration-requests"
 
+# An id that cannot exist: one more than the largest int64 of the contract (it would
+# overflow the database integer without the `le=` bound of the path parameters).
+OVERFLOWING_ID = str(2**63)
+
 VALID_SUPPLIER_REGISTRATION = {
     "supplier": {
         "name": "Cantine du lycée Ampère",

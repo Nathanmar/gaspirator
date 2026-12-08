@@ -42,7 +42,7 @@ Le job `changes` (`dorny/paths-filter`) regarde les fichiers modifiés et ne lan
 | Job | Lancé si | Ce qu'il fait | Bloquant |
 |-----|----------|---------------|----------|
 | `Lint` | Toujours | Redocly sur `openapi.yaml`, Biome sur les fichiers modifiés depuis `origin/develop`, Ruff | Oui, et rien d'autre de la chaîne ne tourne |
-| Test front › `Type Check, Tests & Build` | `web` | `pnpm install --frozen-lockfile`, `check-types`, `pnpm test` (Vitest), `build` | Oui |
+| Test front › `Type Check, Tests & Build` | `web` | `pnpm install --frozen-lockfile`, `check-types` (régénère les types du contrat depuis `openapi.yaml` et vérifie que ceux du front y correspondent, voir `apps/web/src/lib/contract-checks.ts`), `pnpm test` (Vitest), `build` | Oui |
 | Test front › `CVE audit (web / TanStack)` | `web` | `pnpm audit --audit-level high` sur tout `pnpm-lock.yaml` | Oui, dès une CVE high ou critical |
 | Test back › `Server tests & contract (Python)` | `server` | `uv sync --frozen`, `alembic upgrade head` + `alembic check` (migrations à jour avec les modèles), pytest sur un Postgres 18 (avec le proxy Prism, d'où Node 24) | Oui |
 | Test back › `CVE audit (server / Python)` | `server` | `pip-audit` sur les dépendances de prod (`uv export --no-dev`), puis [`pip_audit_gate.py`](../.github/scripts/pip_audit_gate.py) lit la sévérité GHSA sur OSV | Oui, dès une CVE high ou critical (sévérité introuvable = critical) |

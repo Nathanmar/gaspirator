@@ -8,11 +8,13 @@ import {
 	loadAssociationHome,
 	loadReservation,
 	loadReservationHistory,
+	loadSupplierPage,
 } from "@/features/association/association-loader";
 import { useAuthStore } from "@/features/auth/auth-store";
 
 import {
 	associationMe,
+	canteen,
 	collectedReservation,
 	firstPage,
 	nearbySupplier,
@@ -20,6 +22,7 @@ import {
 	supplierMe,
 } from "../../fixtures/association";
 import { tokens } from "../../fixtures/auth";
+import { availableLot } from "../../fixtures/lots";
 import { jsonResponse, mockApi, requestedPaths } from "../../utils/fetch";
 
 const expired = jsonResponse(401, {
@@ -114,6 +117,25 @@ describe("loadReservation", () => {
 		mockApi({ "/reservations/3": jsonResponse(200, soonReservation) });
 
 		await expect(loadReservation(3)).resolves.toEqual(soonReservation);
+	});
+});
+
+describe("loadSupplierPage", () => {
+	it("loads the supplier and its available lots together", async () => {
+		const profile = { ...canteen, available_lots_count: 1 };
+		const fetchMock = mockApi({
+			"/suppliers/3": jsonResponse(200, profile),
+			"/suppliers/3/lots": jsonResponse(200, { data: [availableLot] }),
+		});
+
+		await expect(loadSupplierPage(3)).resolves.toEqual({
+			supplier: profile,
+			lots: [availableLot],
+		});
+		expect(requestedPaths(fetchMock).sort()).toEqual([
+			"/suppliers/3",
+			"/suppliers/3/lots",
+		]);
 	});
 });
 

@@ -4,12 +4,13 @@ This file provides context about the project for AI assistants.
 
 ## Project Overview
 
-- **Ecosystem**: Typescript
+- **Ecosystem**: TypeScript (web, mobile) and Python (API)
+- **API contract**: `openapi.yaml` at the root, shared by the web app, the mobile app and the API; the API tests run through the Prism validation proxy and fail on any contract violation
 
 ## Tech Stack
 
-- **Runtime**: bun
-- **Package Manager**: pnpm
+- **Runtime**: Node.js 24 (web), Python 3.11+ (API)
+- **Package Manager**: pnpm (JavaScript), uv (Python)
 
 ### Frontend
 
@@ -17,6 +18,13 @@ This file provides context about the project for AI assistants.
 - CSS: tailwind
 - UI Library: daisyui
 - State: zustand
+- Forms: tanstack-form + zod
+
+### Backend
+
+- Framework: FastAPI, Pydantic
+- Migrations: Alembic (`apps/server/migrations`)
+- Lint: Ruff
 
 ### Database
 
@@ -24,28 +32,34 @@ This file provides context about the project for AI assistants.
 
 ### Additional Features
 
-- Testing: vitest
+- Testing: vitest (web), pytest (API)
 
 ## Project Structure
 
 ```
 gaspirator/
 ├── apps/
-│   ├── web/         # Frontend application
-├── packages/
-│   └── db/          # Database schema
+│   ├── web/         # Web front end (suppliers, back-office)
+│   ├── mobile/      # Expo app (associations)
+│   └── server/      # FastAPI API
+├── packages/        # Shared config and env
+├── openapi.yaml     # API contract
+└── docs/            # CI, tests, decisions
 ```
 
 ## Common Commands
 
 - `pnpm install` - Install dependencies
-- `pnpm dev` - Start development server
+- `pnpm setup:server` - Install the API dependencies (uv)
+- `pnpm dev` - Start the web app and the API
 - `pnpm build` - Build for production
-- `pnpm test` - Run tests
+- `pnpm test` - Run the web tests (Vitest)
+- `pnpm test:server` - Run the API tests (pytest, through Prism)
 - `pnpm lint` - Biome check on `apps/web` and `apps/mobile` (also runs on staged files via the husky pre-commit hook + lint-staged)
+- `pnpm check:server` - Lint the API (Ruff)
+- `pnpm mock` - Serve a mock API generated from `openapi.yaml` (Prism)
 - `pnpm changelog` - Preview the unreleased changelog (git-cliff, `cliff.toml`); commit messages must follow Conventional Commits (commitlint `commit-msg` hook), they drive the release version
-- `pnpm db:push` - Push database schema
-- `pnpm db:studio` - Open database UI
+- `uv run alembic revision --autogenerate -m "..."` (in `apps/server`) - Create a migration after changing `app/models.py`
 
 ## Better Fullstack project context
 
