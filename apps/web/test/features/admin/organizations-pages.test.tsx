@@ -34,7 +34,7 @@ describe("OrganizationsPage", () => {
 				total={page.meta.total}
 				search={search}
 			/>,
-			{ path: "/admin/organizations" },
+			{ path: "/admin/organizations", search },
 		);
 	}
 

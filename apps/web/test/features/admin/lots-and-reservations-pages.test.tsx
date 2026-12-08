@@ -30,7 +30,7 @@ describe("LotsPage", () => {
 		const page = await office().listLots(search);
 		return renderWithRouter(
 			<LotsPage lots={page.data} total={page.meta.total} search={search} />,
-			{ path: "/admin/lots" },
+			{ path: "/admin/lots", search },
 		);
 	}
 
@@ -98,7 +98,7 @@ describe("ReservationsPage", () => {
 				total={page.meta.total}
 				search={search}
 			/>,
-			{ path: "/admin/reservations" },
+			{ path: "/admin/reservations", search },
 		);
 	}
 

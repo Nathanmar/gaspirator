@@ -34,7 +34,7 @@ function renderPage(search: RequestsSearch = {}, requests = pendingRequests) {
 			total={requests.length}
 			search={search}
 		/>,
-		{ path: "/admin/registration-requests" },
+		{ path: "/admin/registration-requests", search },
 	);
 }
 
