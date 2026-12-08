@@ -5,6 +5,7 @@
 
 import type {
 	Reservation,
+	ReservationCreate,
 	SupplierProfile,
 	SupplierSearchResult,
 } from "@/features/association/association-api";
@@ -81,5 +82,6 @@ export type ContractChecks = [
 	Check<Matches<Lot, Schema["Lot"]>>,
 	Check<Matches<LotCreate, Schema["LotCreate"]>>,
 	Check<Matches<Reservation, Schema["Reservation"]>>,
+	Check<Matches<ReservationCreate, Schema["ReservationCreate"]>>,
 	Check<Matches<Page<never>["meta"], Schema["PageMeta"]>>,
 ];

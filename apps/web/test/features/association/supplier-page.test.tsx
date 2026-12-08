@@ -180,6 +180,17 @@ describe("SupplierPage", () => {
 		).toEqual(["Lait", "Gluten"]);
 	});
 
+	it("leads to the booking of each lot", async () => {
+		renderPage([availableLot]);
+
+		const list = await screen.findByRole("list", { name: "Lots disponibles" });
+		expect(
+			within(list.firstElementChild as HTMLElement).getByRole("link", {
+				name: /Réserver/,
+			}),
+		).toHaveAttribute("href", "/association/lots/41");
+	});
+
 	it("tells a lot is taken whole, and when it declares no allergen", async () => {
 		renderPage([yoghurts]);
 

@@ -6,6 +6,7 @@ import {
 	associationSearchSchema,
 	loadAssociationAccount,
 	loadAssociationHome,
+	loadLotToReserve,
 	loadReservation,
 	loadReservationHistory,
 	loadSupplierPage,
@@ -136,6 +137,15 @@ describe("loadSupplierPage", () => {
 			"/suppliers/3",
 			"/suppliers/3/lots",
 		]);
+	});
+});
+
+describe("loadLotToReserve", () => {
+	it("loads the lot again, with what is left of it right now", async () => {
+		const fetchMock = mockApi({ "/lots/41": jsonResponse(200, availableLot) });
+
+		await expect(loadLotToReserve(41)).resolves.toEqual(availableLot);
+		expect(requestedPaths(fetchMock)).toEqual(["/lots/41"]);
 	});
 });
 

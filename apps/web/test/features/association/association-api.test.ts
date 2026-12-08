@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import {
+	createReservation,
 	getReservation,
 	getSupplier,
 	listMyReservations,
@@ -17,7 +18,12 @@ import {
 } from "../../fixtures/association";
 import { tokens } from "../../fixtures/auth";
 import { availableLot } from "../../fixtures/lots";
-import { jsonResponse, mockFetch, requestedPaths } from "../../utils/fetch";
+import {
+	jsonResponse,
+	mockFetch,
+	requestedPaths,
+	sentBody,
+} from "../../utils/fetch";
 
 beforeEach(() => {
 	useAuthStore.setState({ tokens });
@@ -83,5 +89,17 @@ describe("listSupplierLots", () => {
 			data: [availableLot],
 		});
 		expect(requestedPaths(fetchMock)).toEqual(["/suppliers/3/lots"]);
+	});
+});
+
+describe("createReservation", () => {
+	it("books the lot for the association, at the chosen pickup time", async () => {
+		const fetchMock = mockFetch(jsonResponse(201, soonReservation));
+		const body = { quantity: 12, pickup_at: "2026-11-03T14:15:00.000Z" };
+
+		await expect(createReservation(41, body)).resolves.toEqual(soonReservation);
+		expect(requestedPaths(fetchMock)).toEqual(["/lots/41/reservations"]);
+		expect(fetchMock.mock.calls[0][1]?.method).toBe("POST");
+		expect(sentBody(fetchMock)).toEqual(body);
 	});
 });

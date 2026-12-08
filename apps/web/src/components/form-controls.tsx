@@ -225,6 +225,53 @@ export function ChoiceField<T extends string>({
 	);
 }
 
+/** Radio buttons shown as pills that wrap on several lines, for many short options (times, days). */
+export function PillRadioGroup<T extends string>({
+	name,
+	legend,
+	options,
+	value,
+	onChange,
+	onBlur,
+	error,
+}: {
+	name: string;
+	legend: string;
+	options: readonly { value: T; label: string }[];
+	value: string;
+	onChange: (value: T) => void;
+	onBlur?: () => void;
+	error?: string;
+}) {
+	return (
+		<fieldset aria-describedby={error ? errorId(name) : undefined}>
+			<legend className={labelClass}>{legend}</legend>
+			<div className="mt-2 flex flex-wrap gap-2">
+				{options.map((option) => (
+					<label
+						key={option.value}
+						className="flex h-11 min-w-18 cursor-pointer items-center justify-center rounded-full border border-cream/15 bg-white/70 px-4 text-sm font-semibold tabular-nums transition-colors has-checked:border-lime has-checked:bg-lime has-checked:text-ink has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-lime/40"
+					>
+						<input
+							type="radio"
+							name={name}
+							value={option.value}
+							checked={value === option.value}
+							onChange={() => onChange(option.value)}
+							onBlur={onBlur}
+							className="sr-only"
+						/>
+						{option.label}
+					</label>
+				))}
+			</div>
+			<div className="mt-2">
+				<FieldError id={name} error={error} />
+			</div>
+		</fieldset>
+	);
+}
+
 /** A single checkbox on a full-width row (an easy touch target), with an optional hint under it. */
 export function CheckboxField({
 	id,

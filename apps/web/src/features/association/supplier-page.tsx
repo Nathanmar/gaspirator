@@ -1,4 +1,5 @@
-import { ArrowUpRight, MapPin, Package, Split } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { ArrowRight, ArrowUpRight, MapPin, Package, Split } from "lucide-react";
 import { useMemo } from "react";
 
 import type {
@@ -289,6 +290,15 @@ function AvailableLotCard({ lot, badge }: { lot: Lot; badge: string | null }) {
 				) : (
 					<p className="text-xs text-cream/60">Aucun allergène déclaré</p>
 				)}
+				<Link
+					to="/association/lots/$lotId"
+					params={{ lotId: lot.id }}
+					viewTransition
+					className="mt-1 inline-flex h-11 items-center justify-center gap-2 rounded-full bg-lime px-5 text-sm font-semibold text-ink"
+				>
+					Réserver
+					<ArrowRight className="size-4" aria-hidden="true" />
+				</Link>
 			</div>
 		</LotCard>
 	);
