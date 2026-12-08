@@ -373,14 +373,17 @@ Carte interactive (MapLibre) des fournisseurs autour de l'association. jsdom n'a
 
 ### `SupplierPage` — `src/features/association/supplier-page.tsx`
 
-Fiche d'un fournisseur vue par une association (`/association/suppliers/$supplierId`), ouverte par « Voir les lots » sur la carte.
+Fiche d'un fournisseur vue par une association (`/association/suppliers/$supplierId`), ouverte par « Voir les lots » sur la carte. Horloge figée au lundi 2 novembre 2026, 10:00 à Lyon ; la carte est remplacée comme dans `SuppliersMap`.
 
 | Cas | Résultat attendu |
 | --- | ---------------- |
-| En-tête | Type, nom, adresse et distance depuis l'association (« 656 m ») ; liens « Itinéraire » (Google Maps) et téléphone ; retour vers les fournisseurs autour |
-| Lot en partie réservé | « 18 portions disponibles sur 30 », catégorie, conservation, créneau, DLC, « Allergènes : Lait, Gluten » |
+| En-tête | Type, nom, adresse, téléphone ; retour vers les fournisseurs autour |
+| Plan d'accès | Carte centrée sur l'association, épingle du fournisseur sélectionnée, distance (« 656 m ») et lien « Itinéraire » (Google Maps) |
+| Repères | Nombre de lots, prochaine collecte (« en ce moment, jusqu'à 12:00 » si un créneau est ouvert), DLC la plus proche (« aujourd'hui ») |
+| Ordre des lots | Collecte la plus proche d'abord, avec un badge « En ce moment », « Aujourd'hui » ou « Demain » |
+| Lot en partie réservé | « 18 portions disponibles », « sur 30 », catégorie, conservation, « Divisible », créneau, DLC, allergènes en liste (« Lait », « Gluten ») |
 | Lot indivisible, sans allergène | « À prendre en entier », « Aucun allergène déclaré » |
-| Aucun lot | « Ce fournisseur n'a plus de lot disponible pour l'instant. » |
+| Aucun lot | « Ce fournisseur n'a plus de lot disponible pour l'instant. », sans repères |
 
 ### `ReservationPage` — `src/features/association/reservation-page.tsx`
 
@@ -489,6 +492,8 @@ Page `/supplier/lots/new` et son formulaire (`src/features/lots/lot-form.tsx`). 
 | Date seule (DLC) | « mer. 4 nov. », sans décalage de fuseau |
 | Mois | « Novembre 2026 », à l'heure de Lyon (le 31 octobre à 23:30 UTC est déjà en novembre) |
 | Code de collecte | Deux groupes de trois chiffres (« 482 913 ») |
+| Proximité d'un horaire | « aujourd'hui à 14:00 », « demain à 14:00 », sinon le jour ; selon le jour à Lyon (23:30 UTC est déjà demain) |
+| Proximité d'une DLC | « aujourd'hui », « demain », sinon le jour |
 
 ### Distance et itinéraire — `src/lib/geo.ts`
 
@@ -505,6 +510,8 @@ Les dates tapées dans le formulaire sont lues à l'heure de Lyon, comme elles s
 | Cas | Résultat attendu |
 | --- | ---------------- |
 | `localToday()` à 23:30 UTC le 8 décembre | `2026-12-09` : il est déjà 00:30 à Lyon |
+| `localDate(instant)` | Le jour de cet instant à Lyon |
+| `daysFromToday(date)` | 0 aujourd'hui, 1 demain, -1 hier, à partir du jour à Lyon |
 | `localDateTimeToIso("2026-12-08T14:00")` | `2026-12-08T13:00:00.000Z` (heure d'hiver) |
 | `localDateTimeToIso("2026-07-01T14:00")` | `2026-07-01T12:00:00.000Z` (heure d'été) |
 | Juste après le passage à l'heure d'été (29 mars 2026, 03:30) | `01:30:00.000Z` : le décalage de l'heure d'été est appliqué |
