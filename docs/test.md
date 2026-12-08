@@ -46,7 +46,9 @@ apps/web/
         │   ├── association-home.test.tsx
         │   ├── association-loader.test.ts
         │   ├── history-page.test.tsx
+        │   ├── pickup-slots.test.ts
         │   ├── reservation-page.test.tsx
+        │   ├── reserve-lot-page.test.tsx
         │   ├── supplier-page.test.tsx
         │   └── suppliers-map.test.tsx
         ├── auth/
@@ -332,6 +334,7 @@ Appel d'une route réservée aux utilisateurs connectés. Le token d'accès dure
 | `getReservation(3)` | `GET /reservations/3`, avec le code de collecte |
 | `getSupplier(3)` | `GET /suppliers/3`, avec le nombre de lots disponibles |
 | `listSupplierLots(3)` | `GET /suppliers/3/lots` : seulement les lots encore réservables |
+| `createReservation(41, { quantity, pickup_at })` | `POST /lots/41/reservations` avec ce corps |
 
 ### Loaders de l'espace association — `src/features/association/association-loader.ts`
 
@@ -346,6 +349,7 @@ L'espace est une route de mise en page (`routes/association/route.tsx`) : son `b
 | `loadReservationHistory` | `GET /me/reservations?per_page=100` (le maximum d'une page) |
 | `loadReservation(3)` | `GET /reservations/3` |
 | `loadSupplierPage(3)` | Le fournisseur et ses lots disponibles, en parallèle |
+| `loadLotToReserve(41)` | `GET /lots/41` : le lot tel qu'il est maintenant, avec ce qu'il en reste |
 | `?radius_km=25` | Gardé |
 | Autre rayon (`7`, `loin`) | Ignoré : rayon par défaut (10 km) |
 
@@ -392,8 +396,35 @@ Fiche d'un fournisseur vue par une association (`/association/suppliers/$supplie
 | Repères | Nombre de lots, prochaine collecte (« en ce moment, jusqu'à 12:00 » si un créneau est ouvert), DLC la plus proche (« aujourd'hui ») |
 | Ordre des lots | Collecte la plus proche d'abord, avec un badge « En ce moment », « Aujourd'hui » ou « Demain » |
 | Lot en partie réservé | « 18 portions disponibles », « sur 30 », catégorie, conservation, « Divisible », créneau, DLC, allergènes en liste (« Lait », « Gluten ») |
+| « Réserver » | Mène à la réservation du lot (`/association/lots/41`) |
 | Lot indivisible, sans allergène | « À prendre en entier », « Aucun allergène déclaré » |
 | Aucun lot | « Ce fournisseur n'a plus de lot disponible pour l'instant. », sans repères |
+
+### Heures de passage — `src/features/association/pickup-slots.ts`
+
+Une réservation doit tomber dans le créneau du lot, bornes comprises, et pas dans le passé (règle du back).
+
+| Cas | Résultat attendu |
+| --- | ---------------- |
+| Créneau de 14:00 à 16:00 (à Lyon) | 9 heures proposées : 14:00, 14:15… 16:00 |
+| Créneau déjà commencé (13:20 UTC) | Les heures passées sont retirées : la première est 13:30 UTC |
+| Créneau hors des quarts d'heure (13:05 → 13:40 UTC) | 13:05, 13:15, 13:30, 13:40 : le début et la fin exacts sont gardés |
+| Créneau terminé | Aucune heure |
+
+### `ReserveLotPage` — `src/features/association/reserve-lot-page.tsx`
+
+Réservation d'un lot par une association (`/association/lots/$lotId`), US-04. Horloge figée au 2 novembre 2026, 10:00 à Lyon.
+
+| Cas | Résultat attendu |
+| --- | ---------------- |
+| En-tête | Titre du lot, « 18 portions disponibles sur 30 », créneau, retour vers le fournisseur |
+| Réserver 12 portions à 15:15 | `POST /lots/41/reservations` avec `{ quantity: 12, pickup_at: "…T14:15:00.000Z" }`, message « Lot réservé : Hachis parmentier. », puis la page de la collecte (`/association/reservations/3`) et son code |
+| Heures proposées | Un bouton radio par quart d'heure du créneau (14:00 → 16:00) |
+| « Tout prendre » | Remplit la quantité restante (« 18 ») |
+| Formulaire vide, puis 20 portions | « Indiquez la quantité. », « Choisissez une heure de passage. », puis « Il ne reste que 18 portions. », aucune requête |
+| Lot indivisible | « Lot entier : 24 pièces », pas de champ quantité, corps sans `quantity` |
+| Créneau sur plusieurs jours | « Jour de passage » d'abord (« mar. 3 nov. », « mer. 4 nov. »), puis ses heures |
+| 409 (réservé entre-temps) | Le message du serveur s'affiche, la page recharge ce qu'il reste |
 
 ### `ReservationPage` — `src/features/association/reservation-page.tsx`
 
