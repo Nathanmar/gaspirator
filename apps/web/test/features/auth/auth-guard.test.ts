@@ -25,6 +25,17 @@ describe("requireLogin", () => {
 		expect(() => requireLogin("association")).not.toThrow();
 	});
 
+	it("sends a visitor to the plain login page for the back-office", () => {
+		const thrown = thrownBy(() => requireLogin("admin"));
+
+		expect(isRedirect(thrown)).toBe(true);
+		expect(thrown).toMatchObject({ options: { to: "/login" } });
+		// No `role`: the login page then speaks to every kind of account.
+		expect((thrown as { options: { search: unknown } }).options.search).toEqual(
+			{},
+		);
+	});
+
 	it("sends a visitor to the login page of the space", () => {
 		const thrown = thrownBy(() => requireLogin("association"));
 
