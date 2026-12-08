@@ -1,4 +1,4 @@
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate, useRouter } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import { toast } from "sonner";
 
@@ -28,6 +28,7 @@ const FIELD_LABELS: Record<string, string> = {
 
 export function PublishLotPage() {
 	const navigate = useNavigate();
+	const router = useRouter();
 	const [error, setError] = useState<ReactNode>(null);
 
 	async function handleSubmit(lot: LotCreate) {
@@ -48,6 +49,11 @@ export function PublishLotPage() {
 			return;
 		}
 		toast.success(`« ${lot.title} » est publié.`);
+		// The cached list of lots predates this one: load it again instead of showing it stale.
+		void router.invalidate({
+			filter: (match) => match.routeId === "/supplier/",
+			forcePending: true,
+		});
 		await navigate({ to: "/supplier" });
 	}
 
