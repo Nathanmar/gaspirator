@@ -1,16 +1,15 @@
 import { Link } from "@tanstack/react-router";
-import { CalendarClock, Clock } from "lucide-react";
 
 import { ArrowBadge, primaryButtonClass } from "@/components/form-controls";
+import { LotCard, lotBadgeClass } from "@/features/lots/lot-card";
 import type { Lot, LotStatus } from "@/features/lots/lots-api";
 import {
-	cardClass,
 	EmptyState,
 	eyebrowClass,
 	pageTitleClass,
 } from "@/features/space/space-ui";
-import { formatDate, formatPickupWindow, formatQuantity } from "@/lib/format";
-import { LOT_STATUS_LABELS, STORAGE_LABELS } from "@/lib/labels";
+import { formatDate, formatQuantity } from "@/lib/format";
+import { LOT_STATUS_LABELS } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 
 import type { SupplierHomeData } from "./supplier-loader";
@@ -76,7 +75,7 @@ export function SupplierHome({ data }: { data: SupplierHomeData }) {
 					className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
 				>
 					{lots.map((lot) => (
-						<LotCard key={lot.id} lot={lot} />
+						<SupplierLotCard key={lot.id} lot={lot} />
 					))}
 				</ul>
 			) : (
@@ -90,52 +89,30 @@ export function SupplierHome({ data }: { data: SupplierHomeData }) {
 	);
 }
 
-function LotCard({ lot }: { lot: Lot }) {
+function SupplierLotCard({ lot }: { lot: Lot }) {
 	const partlyBooked =
 		lot.status === "available" && lot.remaining_quantity < lot.quantity;
 
 	return (
-		<li className={cn(cardClass, "flex flex-col gap-4 p-5")}>
-			<div className="flex items-center justify-between gap-3 text-sm">
-				<p className="flex items-center gap-2 font-semibold">
+		<LotCard
+			lot={lot}
+			badge={
+				<p className={cn(lotBadgeClass, "bg-ink")}>
 					<span
 						aria-hidden="true"
 						className={cn("size-2 rounded-full", STATUS_DOTS[lot.status])}
 					/>
 					{LOT_STATUS_LABELS[lot.status]}
 				</p>
-				<p className="text-cream/70">{STORAGE_LABELS[lot.storage]}</p>
-			</div>
-
-			<div>
-				<h3 className="text-xl leading-tight font-semibold tracking-[-0.02em] wrap-anywhere">
-					{lot.title}
-				</h3>
-				<p className="mt-1 text-cream/70 tabular-nums">
+			}
+			quantity={
+				<p className="text-cream/70">
 					{formatQuantity(lot.quantity, lot.unit)}
 					{partlyBooked &&
 						` · reste ${formatQuantity(lot.remaining_quantity, lot.unit)}`}
 				</p>
-			</div>
-
-			<div className="mt-auto grid gap-2 border-t border-cream/10 pt-4 text-sm tabular-nums">
-				<p className="flex gap-2">
-					<Clock
-						className="mt-0.5 size-4 shrink-0 text-cream/70"
-						aria-hidden="true"
-					/>
-					<span>
-						Collecte {formatPickupWindow(lot.pickup_start, lot.pickup_end)}
-					</span>
-				</p>
-				<p className="flex gap-2">
-					<CalendarClock
-						className="mt-0.5 size-4 shrink-0 text-cream/70"
-						aria-hidden="true"
-					/>
-					<span>À consommer jusqu'au {formatDate(lot.use_by_date)}</span>
-				</p>
-			</div>
-		</li>
+			}
+			useBy={`À consommer jusqu'au ${formatDate(lot.use_by_date)}`}
+		/>
 	);
 }
