@@ -31,6 +31,15 @@ apps/web/
     │   ├── format.test.ts
     │   └── local-time.test.ts
     └── features/
+        ├── admin/
+        │   ├── admin-api.test.ts
+        │   ├── admin-layout.test.tsx
+        │   ├── admin-loader.test.ts
+        │   ├── back-office-mock.test.ts
+        │   ├── lots-and-reservations-pages.test.tsx
+        │   ├── organizations-pages.test.tsx
+        │   ├── overview-page.test.tsx
+        │   └── registration-requests-page.test.tsx
         ├── association/
         │   ├── association-api.test.ts
         │   ├── association-home.test.tsx
@@ -110,11 +119,11 @@ Le corps d'une `Response` ne se lit qu'une fois : appeler le code testé une seu
 
 ### Afficher une page : `test/utils/render-with-router.tsx`
 
-`renderWithRouter(<Page />, { path: "/login" })` affiche la page dans un routeur en mémoire : `<Link>` et `useNavigate()` fonctionnent. Les autres chemins n'affichent rien ; après une redirection, vérifier `router.state.location.pathname`. Le rendu du routeur est asynchrone : chercher le premier élément avec `findBy…`.
+`renderWithRouter(<Page />, { path: "/login" })` affiche la page dans un routeur en mémoire : `<Link>` et `useNavigate()` fonctionnent. Les autres chemins n'affichent rien ; après une redirection, vérifier `router.state.location.pathname`. Une page dont les filtres viennent de l'adresse reçoit aussi `search` (`{ path: "/admin/lots", search: { status: "withdrawn" } }`) : le routeur démarre alors sur cette adresse, comme dans l'application, et le lien du filtre actif est le bon. Le rendu du routeur est asynchrone : chercher le premier élément avec `findBy…`.
 
 ### Données : `test/fixtures/`
 
-`tokens` (réponse de `POST /auth/login`), `supplierRegistration`, `associationRegistration` et `createdRegistration` (requêtes et réponse de `POST /registration-requests`). `association.ts` : les comptes renvoyés par `GET /me` (`associationMe`, `supplierMe`, `adminMe`), des fournisseurs trouvés autour de l'association et des réservations (à venir, collectée), plus `firstPage(data)` pour une réponse paginée. `lots.ts` : le formulaire de publication rempli (`lotFormValues`), le corps de `POST /lots` qui lui correspond (`lotCreate`), des lots disponible, réservé et expiré, et `NOW`, l'instant auquel les tests de dates figent l'horloge. Elles sont typées avec les types du contrat : si le contrat change, `check-types` le signale.
+`tokens` (réponse de `POST /auth/login`), `supplierRegistration`, `associationRegistration` et `createdRegistration` (requêtes et réponse de `POST /registration-requests`). `association.ts` : les comptes renvoyés par `GET /me` (`associationMe`, `supplierMe`, `adminMe`), des fournisseurs trouvés autour de l'association et des réservations (à venir, collectée), plus `firstPage(data)` pour une réponse paginée. `lots.ts` : le formulaire de publication rempli (`lotFormValues`), le corps de `POST /lots` qui lui correspond (`lotCreate`), des lots disponible, réservé et expiré, et `NOW`, l'instant auquel les tests de dates figent l'horloge. `admin.ts` : trois demandes d'inscription en attente (une cantine, une association, un supermarché) et `ADMIN_NOW`. Elles sont typées avec les types du contrat : si le contrat change, `check-types` le signale.
 
 ### Figer l'horloge
 
@@ -231,7 +240,7 @@ Formulaire de connexion (TanStack Form) validé par `loginSchema`. Il reçoit un
 | Lien d'inscription | « Créer un compte » mène à `/register` avec le même `role` |
 | Connexion d'une association | Tokens enregistrés, `GET /me`, redirection vers `/association` |
 | Connexion d'un fournisseur | Redirection vers `/supplier` |
-| Connexion d'un admin | Redirection vers `/` : son espace n'existe pas encore |
+| Connexion d'un admin | Redirection vers `/admin` |
 | `GET /me` en échec après la connexion | L'utilisateur reste connecté, redirection vers `/` |
 | 401 | « E-mail ou mot de passe incorrect. » (notre texte, pas celui du serveur) |
 | 403 | Message du serveur (demande en attente ou refusée) |
@@ -279,7 +288,7 @@ Inscription en deux étapes : le compte, puis l'organisation.
 
 ### `redirectIfLoggedIn` et `requireLogin` — `src/features/auth/auth-guard.ts`
 
-`redirectIfLoggedIn` est le `beforeLoad` des routes `/login` et `/register`, `requireLogin(role)` celui des espaces connectés.
+`redirectIfLoggedIn` est le `beforeLoad` des routes `/login` et `/register`, `requireLogin(space)` celui des espaces connectés et du back-office.
 
 | Cas | Résultat attendu |
 | --- | ---------------- |
@@ -287,6 +296,7 @@ Inscription en deux étapes : le compte, puis l'organisation.
 | Utilisateur connecté sur `/login` | Redirection vers `/` |
 | Utilisateur connecté sur un espace | La page s'ouvre |
 | Visiteur sur un espace | Redirection vers `/login?role=association` |
+| Visiteur sur le back-office | Redirection vers `/login`, sans `role` |
 
 ### `authorizedRequest` — `src/features/auth/authorized-request.ts`
 
@@ -308,7 +318,7 @@ Appel d'une route réservée aux utilisateurs connectés. Le token d'accès dure
 | `getMe` | `GET /me`, renvoie l'utilisateur connecté |
 | Responsable d'une association | `homePath` vaut `/association` |
 | Responsable d'un fournisseur | `homePath` vaut `/supplier` |
-| Admin | `homePath` vaut `/` (pas encore d'espace) |
+| Admin | `homePath` vaut `/admin` |
 
 ### `searchSuppliers`, `listMyReservations` et `getReservation` — `src/features/association/association-api.ts`
 
@@ -449,6 +459,91 @@ Page `/supplier/lots/new` et son formulaire (`src/features/lots/lot-form.tsx`). 
 | Serveur injoignable | Message de `NetworkError` |
 | Session expirée | Message de session expirée, redirection vers `/login?role=supplier` |
 
+### API admin — `src/features/admin/admin-api.ts`
+
+| Cas | Résultat attendu |
+| --- | ---------------- |
+| `listPendingRegistrationRequests()` | `GET /admin/registration-requests?per_page=100` avec le token |
+| `approveRegistrationRequest(31)` | `POST /admin/registration-requests/31/approve`, sans corps |
+| `rejectRegistrationRequest(31)` | `POST /admin/registration-requests/31/reject` |
+
+### Back-office simulé (MOCKED) — `src/features/admin/back-office-mock.ts`
+
+Les routes US-08 du contrat complet ne sont pas servies par l'API : `createMockBackOffice(now)` les simule en mémoire. Chaque test crée sa propre instance.
+
+| Cas | Résultat attendu |
+| --- | ---------------- |
+| Organisations | 9, triées par nom |
+| Filtre par type, par statut | Seulement celles-là |
+| Recherche « epicerie », « W751000022 », « 75019 » | Par nom (sans accents ni majuscules), n° RNA ou code postal |
+| Recherche d'un seul caractère | Ignorée, comme dans le contrat |
+| `getOrganization` | Avec ses membres ; 404 si elle n'existe pas |
+| Suspension | Statut et motif enregistrés, lots disponibles retirés, réservations à venir annulées, lots collectés intacts ; 409 si déjà suspendue |
+| Réactivation | Statut `active`, motif effacé ; 409 si déjà active |
+| Instances | Indépendantes : une suspension dans l'une ne change pas l'autre |
+| Lots par statut, retrait d'un lot | Le lot passe `withdrawn` et ses réservations à venir sont annulées ; 409 pour un lot collecté |
+| Réservations par statut | Seulement celles-là |
+
+### Loaders du back-office — `src/features/admin/admin-loader.ts`
+
+| Cas | Résultat attendu |
+| --- | ---------------- |
+| `loadAdminAccount`, admin | Prénom, nom et e-mail |
+| `loadAdminAccount`, autre compte | Redirection vers `/` |
+| Session expirée | Message de session expirée, redirection vers `/login` sans `role` |
+| `loadPendingRequests` | `GET /admin/registration-requests?per_page=100` |
+| `requestsSearchSchema` | Garde le type, la recherche, l'ordre et la demande ouverte ; ignore les valeurs inconnues |
+
+### `AdminLayout` — `src/features/admin/admin-layout.tsx`
+
+| Cas | Résultat attendu |
+| --- | ---------------- |
+| Navigation « Back-office » | Vue d'ensemble, Demandes d'inscription avec le nombre en attente |
+| Organisations, Lots, Réservations | Marquées « MOCKED », pas les demandes |
+| Compte | Nom de l'admin ; « Se déconnecter » ramène à `/` et oublie les tokens |
+
+### `OverviewPage` — `src/features/admin/overview-page.tsx`
+
+Horloge figée au 2 décembre 2026, 10:00 à Paris.
+
+| Cas | Résultat attendu |
+| --- | ---------------- |
+| Inscriptions | Demandes en attente, fournisseurs, associations, plus ancienne (« il y a 2 jours ») |
+| À traiter en priorité | Les plus anciennes d'abord, chacune ouvre son détail (`?request=31`) |
+| Aucune demande | « Aucune demande en attente. Tout est à jour. » |
+| Activité de la plateforme | Marquée « MOCKED », avec ses chiffres |
+
+### `RegistrationRequestsPage` — `src/features/admin/registration-requests-page.tsx`
+
+| Cas | Résultat attendu |
+| --- | ---------------- |
+| Liste | Les plus anciennes d'abord, avec le type, la ville, le responsable et l'ancienneté |
+| Filtres | « Toutes 3 », « Fournisseurs 2 », « Associations 1 » ; un seul type une fois filtré |
+| Recherche | Dans le nom, l'e-mail, le SIRET ou n° RNA et l'adresse, sans accents ni majuscules ; la saisie met l'adresse à jour |
+| « Plus récentes d'abord » | Ordre inversé |
+| Aucun résultat, aucune demande | Message adapté |
+| Aucune demande ouverte | « Sélectionnez une demande pour voir le détail. » |
+| Demande ouverte | SIRET groupé, lien vers l'Annuaire des entreprises (fiche de l'établissement, ou recherche pour un n° RNA), adresse avec lien vers la carte, e-mail et téléphone cliquables |
+| Accepter, puis confirmer | `POST …/31/approve`, message « Demande acceptée : … », la demande suivante s'ouvre |
+| Refuser, puis confirmer | `POST …/31/reject`, message « Demande refusée : … » |
+| Annuler | Aucune requête |
+| 409 (déjà traitée) | Message du serveur, fenêtre fermée, liste rechargée |
+| Serveur injoignable | L'erreur s'affiche dans la fenêtre, qui reste ouverte |
+
+### Pages simulées (MOCKED) — `organizations-page.tsx`, `organization-page.tsx`, `lots-page.tsx`, `reservations-page.tsx`
+
+Les données viennent de `createMockBackOffice` ; les actions espionnent `backOffice` (`vi.spyOn`).
+
+| Cas | Résultat attendu |
+| --- | ---------------- |
+| Chaque page | Bandeau « Données simulées » et badge « MOCKED » |
+| Organisations | Type et statut de chacune, lien vers sa fiche ; filtre de statut qui garde le type ; message si aucun résultat |
+| Fiche d'une organisation | Membres avec leur rôle ; motif d'une suspension |
+| Suspendre | Motif obligatoire (3 caractères au moins), puis `suspendOrganization(101, motif)` et message « (MOCKED) » |
+| Réactiver | `reactivateOrganization(105)` après confirmation |
+| Lots | Fournisseur, statut et quantité restante ; filtre par statut ; « Retirer » avec motif, absent pour un lot collecté |
+| Réservations | Lot, association, fournisseur, quantité et statut ; filtre par statut |
+
 ### `SpaceLayout` — `src/components/space-layout.tsx`
 
 | Cas | Résultat attendu |
@@ -468,6 +563,8 @@ Page `/supplier/lots/new` et son formulaire (`src/features/lots/lot-form.tsx`). 
 | Date seule (DLC) | « mer. 4 nov. », sans décalage de fuseau |
 | Mois | « Novembre 2026 », à l'heure de Lyon (le 31 octobre à 23:30 UTC est déjà en novembre) |
 | Code de collecte | Deux groupes de trois chiffres (« 482 913 ») |
+| Ancienneté | « à l'instant », « il y a 30 minutes », « il y a 3 heures », « hier », « il y a 2 jours » |
+| SIRET | Groupé en SIREN puis NIC (« 267 500 312 00017 ») ; un n° RNA tel quel |
 
 ### Heure de Lyon — `src/lib/local-time.ts`
 

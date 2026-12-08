@@ -30,7 +30,7 @@ describe("homePath", () => {
 		expect(homePath(supplierMe)).toBe("/supplier");
 	});
 
-	it("sends an admin to the home page for now", () => {
-		expect(homePath(adminMe)).toBe("/");
+	it("sends an admin to the back-office", () => {
+		expect(homePath(adminMe)).toBe("/admin");
 	});
 });
