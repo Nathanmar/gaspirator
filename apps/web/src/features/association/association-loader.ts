@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import type { Association } from "@/features/auth/auth-api";
 import { getMe } from "@/features/auth/me";
+import { getLot, type Lot } from "@/features/lots/lots-api";
 import { withSession } from "@/features/space/with-session";
 import type { Page } from "@/lib/api-client";
 
@@ -70,4 +71,8 @@ export function loadSupplierPage(id: number) {
 		]);
 		return { supplier, lots: lots.data };
 	});
+}
+
+export function loadLotToReserve(id: number): Promise<Lot> {
+	return withSession("association", () => getLot(id));
 }

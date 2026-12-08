@@ -41,14 +41,17 @@ export function EmptyState({
 
 export function BackLink({
 	to,
+	params,
 	children,
 }: {
 	to: LinkProps["to"];
+	params?: LinkProps["params"];
 	children: ReactNode;
 }) {
 	return (
 		<Link
 			to={to}
+			params={params}
 			viewTransition
 			className="-ml-1 inline-flex h-11 items-center gap-2 px-1 text-sm font-semibold text-cream/70 transition-colors hover:text-cream"
 		>

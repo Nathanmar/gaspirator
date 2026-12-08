@@ -13,6 +13,7 @@ import {
 	STORAGES,
 	type Storage,
 } from "./lots-api";
+import { quantityField } from "./quantity-field";
 
 /**
  * Values of the publish form, before validation. Choices start empty ("") so the supplier has to
@@ -44,31 +45,6 @@ export const emptyLotValues: LotFormValues = {
 	pickup_start: "",
 	pickup_end: "",
 };
-
-// The API stores quantities as NUMERIC(12, 3): 3 decimals, 9 digits before the decimal point.
-const MAX_DECIMALS = 3;
-const MAX_QUANTITY = 1_000_000_000;
-
-// Typed with a comma ("3,5") as well as with a dot.
-const quantity = z.string().transform((value, ctx) => {
-	const typed = value.trim().replace(",", ".");
-	const fail = (message: string) => {
-		ctx.addIssue({ code: "custom", message });
-		return z.NEVER;
-	};
-
-	if (typed === "") return fail("Indiquez la quantité.");
-	if (!/^-?\d+(\.\d+)?$/.test(typed)) {
-		return fail("Saisissez un nombre, par exemple 12 ou 3,5.");
-	}
-	const amount = Number(typed);
-	if (amount <= 0) return fail("La quantité doit être supérieure à 0.");
-	if ((typed.split(".")[1]?.length ?? 0) > MAX_DECIMALS) {
-		return fail(`La quantité peut avoir au plus ${MAX_DECIMALS} décimales.`);
-	}
-	if (amount >= MAX_QUANTITY) return fail("La quantité est trop grande.");
-	return amount;
-});
 
 const required = (message: string) =>
 	z.string().min(1, { error: message, abort: true });
@@ -102,7 +78,7 @@ const foodShape = {
 		.min(3, "Le titre doit contenir au moins 3 caractères.")
 		.max(120, "Le titre doit contenir au plus 120 caractères."),
 	category: z.enum(LOT_CATEGORIES, "Choisissez une catégorie."),
-	quantity,
+	quantity: quantityField,
 	unit: z.enum(QUANTITY_UNITS, "Choisissez une unité."),
 	divisible: z.boolean(),
 	allergens: z.array(z.enum(ALLERGENS)),

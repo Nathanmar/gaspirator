@@ -25,6 +25,12 @@ export type Reservation = {
 	collected_at: string | null;
 };
 
+/**
+ * `ReservationCreate`: the quantity of a divisible lot, left out for an indivisible one (booked
+ * whole), and a pickup time inside the lot's window.
+ */
+export type ReservationCreate = { quantity?: number; pickup_at: string };
+
 /** `GET /suppliers`: suppliers with at least one available lot, nearest first. */
 export function searchSuppliers({
 	radius_km,
@@ -59,4 +65,15 @@ export function getSupplier(id: number): Promise<SupplierProfile> {
 /** `GET /suppliers/{id}/lots`: only the lots that can still be booked. */
 export function listSupplierLots(id: number): Promise<{ data: Lot[] }> {
 	return authorizedRequest(`/suppliers/${id}/lots`, { method: "GET" });
+}
+
+/** `POST /lots/{id}/reservations`: 409 if what is left no longer allows it. */
+export function createReservation(
+	lotId: number,
+	reservation: ReservationCreate,
+): Promise<Reservation> {
+	return authorizedRequest(`/lots/${lotId}/reservations`, {
+		method: "POST",
+		body: reservation,
+	});
 }
