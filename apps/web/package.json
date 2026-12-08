@@ -8,7 +8,8 @@
 		"build": "vite build",
 		"serve": "vite preview",
 		"start": "vite",
-		"check-types": "tsr generate && tsc --noEmit",
+		"check-types": "tsr generate && pnpm generate:contract && tsc --noEmit",
+		"generate:contract": "openapi-typescript ../../openapi.yaml --output src/lib/contract.gen.ts",
 		"test": "vitest run --passWithNoTests"
 	},
 	"dependencies": {
@@ -52,6 +53,7 @@
 		"@vitest/ui": "4.1.12",
 		"daisyui": "^5.7.47",
 		"jsdom": "^29.1.1",
+		"openapi-typescript": "7.13.0",
 		"postcss": "^8.5.15",
 		"tailwindcss": "^4.3.3",
 		"typescript": "catalog:",

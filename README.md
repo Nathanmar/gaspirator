@@ -75,6 +75,8 @@ pnpm setup:server
 
 Every request of the API tests goes through the Prism validation proxy, which checks it against `openapi.yaml`: any contract violation fails the `Test back / Server tests & contract (Python)` job. `main` requires that check, with `Lint` and `Test front`, before a pull request can be merged.
 
+The front is held to the same contract: `pnpm check-types` generates TypeScript types from `openapi.yaml` (`openapi-typescript`) and fails if a type of the front no longer matches its schema (`apps/web/src/lib/contract-checks.ts`), which fails `Test front`. A front reading a field the contract does not have is caught there.
+
 Proof: [#84](https://github.com/Nathanmar/gaspirator/pull/84) renamed `available_lots_count` to `lots_count` in the API without touching the contract. Prism reported the missing required property, 12 API tests failed and the merge was blocked. The pull request was closed without being merged.
 
 ![Pull request #84: required checks failing, merging blocked](docs/images/contract-proof.png)
