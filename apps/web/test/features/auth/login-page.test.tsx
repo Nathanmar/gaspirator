@@ -70,7 +70,7 @@ describe("LoginPage", () => {
 		);
 	});
 
-	it("goes to the home page for an account without a space yet", async () => {
+	it("opens the back-office for an admin", async () => {
 		mockApi({
 			"/auth/login": jsonResponse(200, tokens),
 			"/me": jsonResponse(200, adminMe),
@@ -79,7 +79,7 @@ describe("LoginPage", () => {
 
 		await logIn();
 
-		await waitFor(() => expect(router.state.location.pathname).toBe("/"));
+		await waitFor(() => expect(router.state.location.pathname).toBe("/admin"));
 	});
 
 	it("still logs in when the profile cannot be loaded", async () => {

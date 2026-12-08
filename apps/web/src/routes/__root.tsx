@@ -19,6 +19,7 @@ const FULL_BLEED_SECTIONS = [
 	"/register",
 	"/association",
 	"/supplier",
+	"/admin",
 ];
 
 const isFullBleedPath = (pathname: string) =>

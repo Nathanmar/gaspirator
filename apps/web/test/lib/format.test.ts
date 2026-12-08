@@ -4,6 +4,8 @@ import {
 	formatDate,
 	formatDateTime,
 	formatDistance,
+	formatElapsed,
+	formatLegalId,
 	formatMonth,
 	formatPickupCode,
 	formatPickupWindow,
@@ -119,5 +121,29 @@ describe("formatUseBy", () => {
 describe("formatPickupCode", () => {
 	it("splits the code in two groups of three digits, easier to read out", () => {
 		expect(plain(formatPickupCode("482913"))).toBe("482 913");
+	});
+});
+
+describe("formatElapsed", () => {
+	const now = Date.parse("2026-12-02T09:00:00Z");
+
+	it.each([
+		["2026-12-02T08:59:30Z", "à l'instant"],
+		["2026-12-02T08:30:00Z", "il y a 30 minutes"],
+		["2026-12-02T06:00:00Z", "il y a 3 heures"],
+		["2026-12-01T06:00:00Z", "hier"],
+		["2026-11-30T09:00:00Z", "il y a 2 jours"],
+	])("tells how long ago %s was", (iso, expected) => {
+		expect(formatElapsed(iso, now)).toBe(expected);
+	});
+});
+
+describe("formatLegalId", () => {
+	it("groups a SIRET as SIREN then NIC", () => {
+		expect(plain(formatLegalId("26750031200017"))).toBe("267 500 312 00017");
+	});
+
+	it("leaves an RNA number as it is", () => {
+		expect(formatLegalId("W751234567")).toBe("W751234567");
 	});
 });

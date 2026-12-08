@@ -111,3 +111,27 @@ export function formatPickupCode(code: string): string {
 export function formatAddress({ street, postal_code, city }: Address): string {
 	return `${street}, ${postal_code} ${city}`;
 }
+
+const elapsed = new Intl.RelativeTimeFormat("fr-FR", { numeric: "always" });
+
+/** How long ago an instant was: "il y a 30 minutes", "hier", "il y a 3 jours". */
+export function formatElapsed(iso: string, now = Date.now()): string {
+	const minutes = Math.floor((now - Date.parse(iso)) / 60_000);
+	if (minutes < 1) return "à l'instant";
+	if (minutes < 60) return elapsed.format(-minutes, "minute");
+	const hours = Math.floor(minutes / 60);
+	if (hours < 24) return elapsed.format(-hours, "hour");
+	const days = Math.floor(hours / 24);
+	return days === 1 ? "hier" : elapsed.format(-days, "day");
+}
+
+/** A SIRET grouped as its SIREN (3 × 3 digits) then its NIC; an RNA number as it is. */
+export function formatLegalId(legalId: string): string {
+	if (!/^\d{14}$/.test(legalId)) return legalId;
+	return [
+		legalId.slice(0, 3),
+		legalId.slice(3, 6),
+		legalId.slice(6, 9),
+		legalId.slice(9),
+	].join(NBSP);
+}
