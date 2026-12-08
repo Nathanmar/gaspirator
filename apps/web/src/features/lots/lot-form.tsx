@@ -57,10 +57,17 @@ type LotFormProps = {
 	error?: ReactNode;
 	// While the returned promise is pending, the submit button is disabled.
 	onSubmit: (lot: LotCreate) => void | Promise<void>;
+	// Called on each change of step: an error of the last request no longer applies.
+	onStepChange?: () => void;
 };
 
 /** Form to publish a lot, in two steps: what is given, then when associations can collect it. */
-export function LotForm({ header, error, onSubmit }: LotFormProps) {
+export function LotForm({
+	header,
+	error,
+	onSubmit,
+	onStepChange,
+}: LotFormProps) {
 	const [step, setStep] = useState(0);
 	const [direction, setDirection] = useState<"next" | "back">("next");
 	const moved = useRef(false);
@@ -88,6 +95,7 @@ export function LotForm({ header, error, onSubmit }: LotFormProps) {
 
 	function goTo(next: number) {
 		moved.current = true;
+		onStepChange?.();
 		setDirection(next > step ? "next" : "back");
 		setStep(next);
 	}

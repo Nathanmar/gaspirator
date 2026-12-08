@@ -113,11 +113,6 @@ html.lenis body {
 	-webkit-backdrop-filter: blur(16px) saturate(140%);
 }
 
-/* Same surface without the drop shadow and inner highlight, for the cards of a space. */
-.glass.glass-flat {
-	box-shadow: none;
-}
-
 /* Almost opaque fill so the 3D particles don't show through the circuit cards. */
 .glass.glass-solid {
 	background: linear-gradient(

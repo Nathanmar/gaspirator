@@ -201,6 +201,20 @@ describe("PublishLotPage", () => {
 		);
 	});
 
+	it("drops the request error once the supplier changes step", async () => {
+		globalThis.fetch = vi.fn<typeof fetch>().mockRejectedValue(new TypeError());
+		renderPage();
+
+		await fillForm();
+		await submit();
+		await screen.findByRole("alert");
+		await userEvent.click(screen.getByRole("button", { name: "Les denrées" }));
+		await next();
+
+		await screen.findByRole("heading", { name: "La collecte" });
+		expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+	});
+
 	it("sends back to the supplier login once the session has expired", async () => {
 		const info = vi.spyOn(toast, "info");
 		useAuthStore.setState({ tokens: null });

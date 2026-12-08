@@ -62,6 +62,7 @@ export function PublishLotPage() {
 			<LotForm
 				error={error}
 				onSubmit={handleSubmit}
+				onStepChange={() => setError(null)}
 				header={
 					<div>
 						<h1 className={pageTitleClass}>Publier un lot</h1>
