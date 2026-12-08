@@ -416,7 +416,7 @@ class LotList(BaseModel):
 
 class SupplierSearchResult(SupplierSummary):
     distance_km: float
-    available_lots_count: int
+    lots_count: int
 
 
 class SupplierSearchPage(BaseModel):
@@ -425,7 +425,7 @@ class SupplierSearchPage(BaseModel):
 
 
 class SupplierProfile(SupplierSummary):
-    available_lots_count: int
+    lots_count: int
 
 
 # ----- Erreurs -----

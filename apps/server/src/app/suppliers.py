@@ -122,7 +122,7 @@ def search_suppliers(
             SupplierSearchResult(
                 **supplier_summary(supplier).model_dump(),
                 distance_km=round(supplier_distance, 3),
-                available_lots_count=count,
+                lots_count=count,
             )
             for supplier, count, supplier_distance in rows
         ],
@@ -151,7 +151,7 @@ def get_supplier(supplier_id: SupplierId, _: CurrentUser, session: DbSession) ->
         .select_from(models.Lot)
         .where(models.Lot.supplier_id == supplier.id, is_available(datetime.now(UTC)))
     )
-    return SupplierProfile(**supplier_summary(supplier).model_dump(), available_lots_count=count)
+    return SupplierProfile(**supplier_summary(supplier).model_dump(), lots_count=count)
 
 
 @router.get(
