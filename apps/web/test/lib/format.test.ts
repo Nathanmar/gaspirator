@@ -10,6 +10,8 @@ import {
 	formatPickupCode,
 	formatPickupWindow,
 	formatQuantity,
+	formatSoon,
+	formatUseBy,
 } from "@/lib/format";
 
 // French typography puts non-breaking spaces before units: compare with plain spaces.
@@ -81,6 +83,38 @@ describe("formatMonth", () => {
 describe("formatDate", () => {
 	it("gives the day of a calendar date, such as a use-by date", () => {
 		expect(plain(formatDate("2026-11-04"))).toBe("mer. 4 nov.");
+	});
+});
+
+describe("formatSoon", () => {
+	// Monday 2 November 2026, 10:00 in Lyon.
+	const now = new Date("2026-11-02T09:00:00Z");
+
+	it.each([
+		["2026-11-02T13:00:00Z", "aujourd'hui à 14:00"],
+		["2026-11-03T13:00:00Z", "demain à 14:00"],
+		["2026-11-05T13:00:00Z", "jeu. 5 nov. à 14:00"],
+	])("tells how soon %s is", (iso, expected) => {
+		expect(plain(formatSoon(iso, now))).toBe(expected);
+	});
+
+	it("goes by the day in Lyon, not in UTC", () => {
+		// 23:30 UTC is already tomorrow, 00:30, in Lyon.
+		expect(plain(formatSoon("2026-11-02T23:30:00Z", now))).toBe(
+			"demain à 00:30",
+		);
+	});
+});
+
+describe("formatUseBy", () => {
+	const now = new Date("2026-11-02T09:00:00Z");
+
+	it.each([
+		["2026-11-02", "aujourd'hui"],
+		["2026-11-03", "demain"],
+		["2026-11-04", "mer. 4 nov."],
+	])("tells how soon the use-by date %s is", (date, expected) => {
+		expect(plain(formatUseBy(date, now))).toBe(expected);
 	});
 });
 

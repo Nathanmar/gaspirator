@@ -30,9 +30,20 @@ function wallClock(date: Date) {
 	};
 }
 
+/** The day of an instant in Lyon, as `YYYY-MM-DD`. */
+export function localDate(instant: Date | string): string {
+	return wallClock(new Date(instant)).date;
+}
+
 /** Today's date in Lyon, as `YYYY-MM-DD` (the value of a date input). */
 export function localToday(): string {
-	return wallClock(new Date()).date;
+	return localDate(new Date());
+}
+
+/** Days from today in Lyon to a calendar date: 0 today, 1 tomorrow, -1 yesterday. */
+export function daysFromToday(date: string, now = new Date()): number {
+	const midnight = (day: string) => Date.parse(`${day}T00:00:00Z`);
+	return Math.round((midnight(date) - midnight(localDate(now))) / 86_400_000);
 }
 
 /**

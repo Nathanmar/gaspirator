@@ -29,6 +29,7 @@ apps/web/
     │       └── join-buttons.test.tsx
     ├── lib/
     │   ├── format.test.ts
+    │   ├── geo.test.ts
     │   └── local-time.test.ts
     └── features/
         ├── admin/
@@ -46,6 +47,7 @@ apps/web/
         │   ├── association-loader.test.ts
         │   ├── history-page.test.tsx
         │   ├── reservation-page.test.tsx
+        │   ├── supplier-page.test.tsx
         │   └── suppliers-map.test.tsx
         ├── auth/
         │   ├── auth-api.test.ts
@@ -328,6 +330,8 @@ Appel d'une route réservée aux utilisateurs connectés. Le token d'accès dure
 | `listMyReservations()` | `GET /me/reservations` |
 | `listMyReservations({ per_page: 100 })` | `GET /me/reservations?per_page=100` |
 | `getReservation(3)` | `GET /reservations/3`, avec le code de collecte |
+| `getSupplier(3)` | `GET /suppliers/3`, avec le nombre de lots disponibles |
+| `listSupplierLots(3)` | `GET /suppliers/3/lots` : seulement les lots encore réservables |
 
 ### Loaders de l'espace association — `src/features/association/association-loader.ts`
 
@@ -341,6 +345,7 @@ L'espace est une route de mise en page (`routes/association/route.tsx`) : son `b
 | `loadAssociationHome(25)` | Réservations et fournisseurs à 25 km, en parallèle |
 | `loadReservationHistory` | `GET /me/reservations?per_page=100` (le maximum d'une page) |
 | `loadReservation(3)` | `GET /reservations/3` |
+| `loadSupplierPage(3)` | Le fournisseur et ses lots disponibles, en parallèle |
 | `?radius_km=25` | Gardé |
 | Autre rayon (`7`, `loin`) | Ignoré : rayon par défaut (10 km) |
 
@@ -363,13 +368,32 @@ Accueil de l'espace association (`/association`).
 
 ### `SuppliersMap` — `src/features/association/suppliers-map.tsx`
 
-Vue « Carte » : l'association au centre, chaque fournisseur dans sa vraie direction, à l'échelle du rayon. Elle tient la place de la future carte interactive (Google Maps), avec les mêmes entrées.
+Carte interactive (MapLibre) des fournisseurs autour de l'association. jsdom n'a pas WebGL : les tests remplacent `createReserveMap` et vérifient ce que la carte reçoit.
 
 | Cas | Résultat attendu |
 | --- | ---------------- |
-| Centre | « Vous » |
-| Placement | Un fournisseur au nord est au-dessus du centre, un fournisseur au sud-est en dessous à droite |
-| Sélection | Le plus proche d'abord ; toucher un point affiche sa fiche (`aria-pressed`, lien `tel:`) |
+| Cadrage | Centrée sur l'association, à l'échelle du rayon, déplaçable |
+| Épingles | Une par fournisseur, nommée avec sa distance (« Cantine du lycée Ampère, 350 m ») |
+| Compteurs | Nombre de fournisseurs et de lots |
+| Fournisseur sélectionné | Le plus proche d'abord, puis celui touché sur la carte ; nombre de lots disponibles, lien `tel:` |
+| « Voir les lots » | Mène à la fiche du fournisseur (`/association/suppliers/3`) |
+| Précédent, suivant | Parcourent les fournisseurs (en boucle) et déplacent la carte |
+| Zoom | Boutons « Zoomer » et « Dézoomer » |
+| Aucun fournisseur | La carte reste affichée, avec « Aucun fournisseur n'a de lot disponible à moins de 10 km. » |
+
+### `SupplierPage` — `src/features/association/supplier-page.tsx`
+
+Fiche d'un fournisseur vue par une association (`/association/suppliers/$supplierId`), ouverte par « Voir les lots » sur la carte. Horloge figée au lundi 2 novembre 2026, 10:00 à Lyon ; la carte est remplacée comme dans `SuppliersMap`.
+
+| Cas | Résultat attendu |
+| --- | ---------------- |
+| En-tête | Type, nom, adresse, téléphone ; retour vers les fournisseurs autour |
+| Plan d'accès | Carte centrée sur l'association, épingle du fournisseur sélectionnée, distance (« 656 m ») et lien « Itinéraire » (Google Maps) |
+| Repères | Nombre de lots, prochaine collecte (« en ce moment, jusqu'à 12:00 » si un créneau est ouvert), DLC la plus proche (« aujourd'hui ») |
+| Ordre des lots | Collecte la plus proche d'abord, avec un badge « En ce moment », « Aujourd'hui » ou « Demain » |
+| Lot en partie réservé | « 18 portions disponibles », « sur 30 », catégorie, conservation, « Divisible », créneau, DLC, allergènes en liste (« Lait », « Gluten ») |
+| Lot indivisible, sans allergène | « À prendre en entier », « Aucun allergène déclaré » |
+| Aucun lot | « Ce fournisseur n'a plus de lot disponible pour l'instant. », sans repères |
 
 ### `ReservationPage` — `src/features/association/reservation-page.tsx`
 
@@ -563,6 +587,16 @@ Les données viennent de `createMockBackOffice` ; les actions espionnent `backOf
 | Date seule (DLC) | « mer. 4 nov. », sans décalage de fuseau |
 | Mois | « Novembre 2026 », à l'heure de Lyon (le 31 octobre à 23:30 UTC est déjà en novembre) |
 | Code de collecte | Deux groupes de trois chiffres (« 482 913 ») |
+| Proximité d'un horaire | « aujourd'hui à 14:00 », « demain à 14:00 », sinon le jour ; selon le jour à Lyon (23:30 UTC est déjà demain) |
+| Proximité d'une DLC | « aujourd'hui », « demain », sinon le jour |
+
+### Distance et itinéraire — `src/lib/geo.ts`
+
+| Cas | Résultat attendu |
+| --- | ---------------- |
+| `distanceKm` d'un lieu à lui-même | 0 |
+| `distanceKm` de Paris à Lyon | 391,5 km à vol d'oiseau, dans les deux sens |
+| `directionsUrl` | Lien d'itinéraire Google Maps vers le lieu |
 | Ancienneté | « à l'instant », « il y a 30 minutes », « il y a 3 heures », « hier », « il y a 2 jours » |
 | SIRET | Groupé en SIREN puis NIC (« 267 500 312 00017 ») ; un n° RNA tel quel |
 
@@ -573,6 +607,8 @@ Les dates tapées dans le formulaire sont lues à l'heure de Lyon, comme elles s
 | Cas | Résultat attendu |
 | --- | ---------------- |
 | `localToday()` à 23:30 UTC le 8 décembre | `2026-12-09` : il est déjà 00:30 à Lyon |
+| `localDate(instant)` | Le jour de cet instant à Lyon |
+| `daysFromToday(date)` | 0 aujourd'hui, 1 demain, -1 hier, à partir du jour à Lyon |
 | `localDateTimeToIso("2026-12-08T14:00")` | `2026-12-08T13:00:00.000Z` (heure d'hiver) |
 | `localDateTimeToIso("2026-07-01T14:00")` | `2026-07-01T12:00:00.000Z` (heure d'été) |
 | Juste après le passage à l'heure d'été (29 mars 2026, 03:30) | `01:30:00.000Z` : le décalage de l'heure d'été est appliqué |
