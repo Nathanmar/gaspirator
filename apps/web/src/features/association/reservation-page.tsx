@@ -28,13 +28,10 @@ export function ReservationPage({ reservation }: { reservation: Reservation }) {
 	const isBooked = reservation.status === "booked";
 
 	return (
-		// Large screens: the way back sits at the left edge of the page, the collection in the middle.
-		<div className="relative flex flex-1 flex-col gap-2">
-			<div className="lg:absolute lg:top-0 lg:left-0">
-				<BackLink to="/association">Mes collectes</BackLink>
-			</div>
+		<div className="mx-auto flex w-full max-w-3xl flex-col gap-2">
+			<BackLink to="/association">Mes collectes</BackLink>
 
-			<div className="mx-auto flex w-full max-w-3xl flex-col gap-8">
+			<div className="flex flex-col gap-8">
 				<div>
 					<p className={eyebrowClass}>
 						{isBooked ? "Collecte à venir" : "Collecte terminée"}

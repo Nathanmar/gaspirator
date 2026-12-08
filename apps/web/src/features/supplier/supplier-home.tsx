@@ -34,7 +34,7 @@ export function SupplierHome({ data }: { data: SupplierHomeData }) {
 	return (
 		<section
 			aria-labelledby="lots-title"
-			className="flex flex-col gap-10 lg:gap-12"
+			className="mx-auto flex w-full max-w-6xl flex-col gap-10 lg:gap-12"
 		>
 			{/* Title, key figures and action share one row, so the band is never empty. */}
 			<div className="flex flex-col gap-6 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:items-end lg:gap-10">
@@ -72,7 +72,7 @@ export function SupplierHome({ data }: { data: SupplierHomeData }) {
 			{lots.length > 0 ? (
 				<ul
 					aria-labelledby="lots-title"
-					className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
+					className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
 				>
 					{lots.map((lot) => (
 						<SupplierLotCard key={lot.id} lot={lot} />

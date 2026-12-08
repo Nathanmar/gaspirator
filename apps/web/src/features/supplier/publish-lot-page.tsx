@@ -54,9 +54,9 @@ export function PublishLotPage() {
 	}
 
 	return (
-		// Large screens: the way back sits at the left edge of the page, the title at the very top.
-		<div className="relative flex flex-1 flex-col gap-2">
-			<div className="lg:absolute lg:top-0 lg:left-0">
+		<div className="flex flex-col gap-2">
+			{/* As wide as the form, so the way back lines up with it. */}
+			<div className="mx-auto w-full max-w-3xl">
 				<BackLink to="/supplier">Mes lots</BackLink>
 			</div>
 			<LotForm
