@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { ArrowBadge, primaryButtonClass } from "@/components/form-controls";
-import { ApiError, errorMessage } from "@/lib/api-client";
+import { submitErrorContent } from "@/components/submit-error";
 
 import {
 	createRegistrationRequest,
@@ -37,27 +37,11 @@ function fieldLabel(field: string): string {
  * form could not catch itself (e.g. an e-mail domain or a phone number the server rejects).
  */
 function registerError(failure: unknown): ReactNode {
-	if (
-		failure instanceof ApiError &&
-		failure.status === 422 &&
-		failure.details.length > 0
-	) {
-		return (
-			<>
-				{/* Non-breaking spaces before the colons, as French typography wants. */}
-				Certaines informations ont été refusées&nbsp;:
-				<ul className="mt-1 list-disc pl-5">
-					{failure.details.map((detail) => (
-						<li key={`${detail.field}-${detail.message}`}>
-							{fieldLabel(detail.field)}&nbsp;: {detail.message}
-						</li>
-					))}
-				</ul>
-			</>
-		);
-	}
-	return errorMessage(failure, {
-		422: "Certaines informations ont été refusées. Vérifiez le formulaire.",
+	return submitErrorContent(failure, {
+		fieldLabel,
+		messagesByStatus: {
+			422: "Certaines informations ont été refusées. Vérifiez le formulaire.",
+		},
 	});
 }
 
