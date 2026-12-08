@@ -67,6 +67,25 @@ describe("SupplierHome", () => {
 		expect(expired).toHaveTextContent("3,5 kg");
 	});
 
+	it("opens each lot, to see who booked it", async () => {
+		renderHome();
+
+		const list = await screen.findByRole("list", { name: "Mes lots" });
+		const [available, reserved, expired] =
+			within(list).getAllByRole("listitem");
+
+		expect(
+			within(available).getByRole("link", { name: "Voir les réservations" }),
+		).toHaveAttribute("href", "/supplier/lots/41");
+		expect(
+			within(reserved).getByRole("link", { name: "Voir les réservations" }),
+		).toHaveAttribute("href", "/supplier/lots/39");
+		// Nothing of it was booked.
+		expect(
+			within(expired).getByRole("link", { name: "Voir le lot" }),
+		).toHaveAttribute("href", "/supplier/lots/35");
+	});
+
 	it("invites to publish a first lot when there is none", async () => {
 		renderHome({ lots: [] });
 

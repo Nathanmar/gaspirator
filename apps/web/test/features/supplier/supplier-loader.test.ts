@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useAuthStore } from "@/features/auth/auth-store";
 import {
 	loadSupplierAccount,
+	loadSupplierLot,
 	loadSupplierLots,
 } from "@/features/supplier/supplier-loader";
 
@@ -15,6 +16,7 @@ import {
 } from "../../fixtures/association";
 import { tokens } from "../../fixtures/auth";
 import { availableLot, reservedLot } from "../../fixtures/lots";
+import { lotReservations } from "../../fixtures/supplier";
 import { jsonResponse, mockApi, requestedPaths } from "../../utils/fetch";
 
 const expired = jsonResponse(401, {
@@ -73,5 +75,23 @@ describe("loadSupplierLots", () => {
 			reservedLot,
 		]);
 		expect(requestedPaths(fetchMock)).toEqual(["/me/lots?per_page=100"]);
+	});
+});
+
+describe("loadSupplierLot", () => {
+	it("loads the lot and who booked it, side by side", async () => {
+		const fetchMock = mockApi({
+			"/lots/41": jsonResponse(200, availableLot),
+			"/lots/41/reservations": jsonResponse(200, { data: lotReservations }),
+		});
+
+		await expect(loadSupplierLot(41)).resolves.toEqual({
+			lot: availableLot,
+			reservations: lotReservations,
+		});
+		expect(requestedPaths(fetchMock).sort()).toEqual([
+			"/lots/41",
+			"/lots/41/reservations",
+		]);
 	});
 });
