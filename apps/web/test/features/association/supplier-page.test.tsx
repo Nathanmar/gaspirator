@@ -11,12 +11,13 @@ import { availableLot, NOW } from "../../fixtures/lots";
 import { renderWithRouter } from "../../utils/render-with-router";
 
 // MapLibre needs WebGL, which jsdom lacks: check what the map is given instead.
-const createMap = vi.fn<typeof createReserveMap>(() => ({
-	remove() {},
-	select() {},
-	zoomIn() {},
-	zoomOut() {},
-}));
+const handle = {
+	remove: vi.fn(),
+	select: vi.fn(),
+	zoomIn: vi.fn(),
+	zoomOut: vi.fn(),
+};
+const createMap = vi.fn<typeof createReserveMap>(() => handle);
 vi.mock("@/components/landing/map/create-reserve-map", () => ({
 	createReserveMap: (...args: Parameters<typeof createReserveMap>) =>
 		createMap(...args),
@@ -134,7 +135,7 @@ describe("SupplierPage", () => {
 		renderPage();
 
 		await screen.findByRole("heading", { level: 1 });
-		expect(figure("Lots disponibles")).toBe("3");
+		expect(figure("Lots")).toBe("3");
 		// The bread's window is open, until 12:00.
 		expect(figure("Prochaine collecte")).toBe("en ce moment, jusqu'à 12:00");
 		expect(figure("DLC la plus proche")).toBe("aujourd'hui");

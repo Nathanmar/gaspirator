@@ -1,7 +1,7 @@
 import type { Address } from "@/features/auth/auth-api";
 import type { QuantityUnit } from "@/features/lots/lots-api";
 
-import { TIME_ZONE } from "./local-time";
+import { daysFromToday, localDate, TIME_ZONE } from "./local-time";
 
 const NBSP = " ";
 
@@ -41,6 +41,10 @@ export function formatQuantity(amount: number, unit: QuantityUnit): string {
 	return `${formatAmount(amount)}${NBSP}${label}`;
 }
 
+export function formatTime(iso: string): string {
+	return time.format(new Date(iso));
+}
+
 export function formatDateTime(iso: string): string {
 	const date = new Date(iso);
 	return `${day.format(date)} à ${time.format(date)}`;
@@ -54,6 +58,15 @@ export function formatPickupWindow(startIso: string, endIso: string): string {
 		return `${day.format(start)}, entre ${time.format(start)} et ${time.format(end)}`;
 	}
 	return `du ${formatDateTime(startIso)} au ${formatDateTime(endIso)}`;
+}
+
+/** How soon an instant is: "aujourd'hui à 14:00", "demain à 09:00", or its day. */
+export function formatSoon(iso: string, now = new Date()): string {
+	const date = new Date(iso);
+	const days = daysFromToday(localDate(date), now);
+	if (days === 0) return `aujourd'hui à ${time.format(date)}`;
+	if (days === 1) return `demain à ${time.format(date)}`;
+	return formatDateTime(iso);
 }
 
 const month = new Intl.DateTimeFormat("fr-FR", {
@@ -81,6 +94,14 @@ const calendarDay = new Intl.DateTimeFormat("fr-FR", {
 
 export function formatDate(isoDate: string): string {
 	return calendarDay.format(new Date(`${isoDate}T00:00:00Z`));
+}
+
+/** How soon a use-by date is: "aujourd'hui", "demain", or its day. */
+export function formatUseBy(date: string, now = new Date()): string {
+	const days = daysFromToday(date, now);
+	if (days === 0) return "aujourd'hui";
+	if (days === 1) return "demain";
+	return formatDate(date);
 }
 
 export function formatPickupCode(code: string): string {
