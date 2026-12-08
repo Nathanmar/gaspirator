@@ -71,6 +71,14 @@ pnpm setup:server
 | `pnpm lint`         | Lint the web app (Biome) |
 | `pnpm check:server` | Lint the API (Ruff) |
 
+### The contract is enforced
+
+Every request of the API tests goes through the Prism validation proxy, which checks it against `openapi.yaml`: any contract violation fails the `Test back / Server tests & contract (Python)` job. `main` requires that check, with `Lint` and `Test front`, before a pull request can be merged.
+
+Proof: [#84](https://github.com/Nathanmar/gaspirator/pull/84) renamed `available_lots_count` to `lots_count` in the API without touching the contract. Prism reported the missing required property, 12 API tests failed and the merge was blocked. The pull request was closed without being merged.
+
+![Pull request #84: required checks failing, merging blocked](docs/images/contract-proof.png)
+
 ## Versioning
 
 Releases follow [Semantic Versioning](https://semver.org). When `develop` is merged into `main`, [git-cliff](https://git-cliff.org) (`cliff.toml`) computes the next version from the [Conventional Commits](https://www.conventionalcommits.org) since the last release:
