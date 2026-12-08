@@ -96,6 +96,17 @@ describe("SuppliersMap", () => {
 		).toHaveAttribute("href", "tel:0472117311");
 	});
 
+	it("opens the lots of the selected supplier", async () => {
+		renderMap();
+
+		const details = await screen.findByRole("region", {
+			name: "Fournisseur sélectionné",
+		});
+		expect(
+			within(details).getByRole("link", { name: /Voir les lots/ }),
+		).toHaveAttribute("href", "/association/suppliers/3");
+	});
+
 	it("goes through the suppliers with previous and next, moving the map along", async () => {
 		renderMap();
 
