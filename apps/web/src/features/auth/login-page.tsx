@@ -3,14 +3,14 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { FormAlert } from "@/components/form-controls";
-import { ApiError, errorMessage, NetworkError } from "@/lib/api-client";
+import { errorMessage } from "@/lib/api-client";
 
 import { login, type OrganizationType } from "./auth-api";
 import { AuthLayout } from "./auth-layout";
 import { useAuthStore } from "./auth-store";
 import { LoginForm } from "./login-form";
 import type { LoginFormValues } from "./login-schema";
-import { getMe, homePath } from "./me";
+import { landingPath } from "./me";
 
 const SPACE_BY_ROLE: Record<OrganizationType, string> = {
 	supplier: "Espace fournisseur",
@@ -22,16 +22,6 @@ const SPACE_BY_ROLE: Record<OrganizationType, string> = {
 const LOGIN_ERRORS = {
 	401: "E-mail ou mot de passe incorrect.",
 };
-
-// The user is logged in even if the profile fails to load: the home page will do.
-async function landingPath() {
-	try {
-		return homePath(await getMe());
-	} catch (error) {
-		if (error instanceof ApiError || error instanceof NetworkError) return "/";
-		throw error;
-	}
-}
 
 export function LoginPage({ role }: { role?: OrganizationType }) {
 	const navigate = useNavigate();

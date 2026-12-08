@@ -6,11 +6,7 @@ import { submitErrorContent } from "@/components/submit-error";
 import { SessionExpiredError } from "@/features/auth/authorized-request";
 import { LotForm } from "@/features/lots/lot-form";
 import { createLot, type LotCreate } from "@/features/lots/lots-api";
-import {
-	BackLink,
-	eyebrowClass,
-	pageTitleClass,
-} from "@/features/space/space-ui";
+import { BackLink, pageTitleClass } from "@/features/space/space-ui";
 
 // Fields of a 422, as labelled in the form.
 const FIELD_LABELS: Record<string, string> = {
@@ -58,18 +54,24 @@ export function PublishLotPage() {
 	}
 
 	return (
-		<div className="max-w-2xl">
-			<BackLink to="/supplier">Mes lots</BackLink>
-
-			<p className={`mt-6 ${eyebrowClass}`}>Nouveau lot</p>
-			<h1 className={pageTitleClass}>Publier un lot</h1>
-			<p className="mt-4 text-base leading-snug text-cream/70 md:text-lg">
-				Les associations autour de vous le verront dès sa publication.
-			</p>
-
-			<div className="mt-10">
-				<LotForm error={error} onSubmit={handleSubmit} />
+		// Large screens: the way back sits at the left edge of the page, the title at the very top.
+		<div className="relative flex flex-1 flex-col gap-2">
+			<div className="lg:absolute lg:top-0 lg:left-0">
+				<BackLink to="/supplier">Mes lots</BackLink>
 			</div>
+			<LotForm
+				error={error}
+				onSubmit={handleSubmit}
+				onStepChange={() => setError(null)}
+				header={
+					<div>
+						<h1 className={pageTitleClass}>Publier un lot</h1>
+						<p className="mt-1 text-cream/70">
+							Les associations autour de vous le verront dès sa publication.
+						</p>
+					</div>
+				}
+			/>
 		</div>
 	);
 }

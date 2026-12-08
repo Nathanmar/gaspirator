@@ -355,9 +355,9 @@ Accueil de l'espace association (`/association`).
 
 | Cas | Résultat attendu |
 | --- | ---------------- |
-| Accueil | « Bonjour Marie » et le nom de l'association |
+| Titre | Le nom de l'association |
 | Collectes à venir | Réservations `booked`, l'heure de passage la plus proche d'abord |
-| Contenu d'une collecte | Image du lot (illustration tant que le contrat n'a pas de photo), lot, quantité, conservation, fournisseur, heure de passage réservée (« mar. 3 nov. à 15:15 ») |
+| Contenu d'une collecte | Lot, quantité, conservation, fournisseur, heure de passage réservée (« mar. 3 nov. à 15:15 ») |
 | Code de collecte | Absent de l'accueil : toute la carte mène à `/association/reservations/{id}` |
 | Réservations collectées | Absentes de l'accueil : lien « Historique des collectes » vers `/association/history` |
 | Aucune collecte | « Aucune collecte prévue pour l'instant. » |
@@ -463,7 +463,7 @@ Accueil de l'espace fournisseur (`/supplier`).
 
 | Cas | Résultat attendu |
 | --- | ---------------- |
-| En-tête | « Bonjour Marie », nom du fournisseur et ville |
+| Titre | « Mes lots », sous le nom du fournisseur et sa ville |
 | « Publier un lot » | Mène à `/supplier/lots/new` |
 | Liste « Mes lots » | Dans l'ordre de l'API (le plus récent d'abord), avec statut, quantité, créneau, DLC et conservation |
 | Lot disponible en partie réservé | « 30 portions · reste 18 portions » |
@@ -472,13 +472,16 @@ Accueil de l'espace fournisseur (`/supplier`).
 
 ### `PublishLotPage` — `src/features/supplier/publish-lot-page.tsx`
 
-Page `/supplier/lots/new` et son formulaire (`src/features/lots/lot-form.tsx`). Les champs de date se remplissent avec `fireEvent.change` : un sélecteur de date natif ne se tape pas touche par touche.
+Page `/supplier/lots/new` et son formulaire en deux étapes (`src/features/lots/lot-form.tsx`) : les denrées, puis la collecte. Les champs de date se remplissent avec `fireEvent.change` : un sélecteur de date natif ne se tape pas touche par touche.
 
 | Cas | Résultat attendu |
 | --- | ---------------- |
 | Formulaire rempli | `POST /lots` avec `lotCreate`, message « « Hachis parmentier » est publié. », retour à `/supplier` |
 | « Lot divisible » décoché | `divisible: false` envoyé ; la case est cochée par défaut |
-| Formulaire vide | Une erreur sous chaque champ obligatoire, aucune requête |
+| « Suivant » avec les denrées incomplètes | Une erreur sous chaque champ obligatoire de l'étape (titre, catégorie, quantité, unité, conservation), on reste sur « Les denrées » |
+| Arrivée sur « La collecte » | Aucune erreur affichée avant « Publier le lot » |
+| Collecte vide | Une erreur sous la DLC, le début et la fin du créneau, aucune requête |
+| « Les denrées » depuis la collecte | Retour à l'étape 1, valeurs conservées |
 | 422 | Liste des champs refusés avec leur libellé (« Fin du créneau : … ») |
 | Serveur injoignable | Message de `NetworkError` |
 | Session expirée | Message de session expirée, redirection vers `/login?role=supplier` |

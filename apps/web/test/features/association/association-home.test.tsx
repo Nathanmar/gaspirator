@@ -41,13 +41,15 @@ function renderHome(data: Partial<AssociationHomeData> = {}, radius = 10) {
 }
 
 describe("AssociationHome", () => {
-	it("greets the manager and names the association", async () => {
+	it("names the association", async () => {
 		renderHome();
 
 		expect(
-			await screen.findByRole("heading", { level: 1, name: "Bonjour Marie" }),
+			await screen.findByRole("heading", {
+				level: 1,
+				name: "Restos du Cœur Lyon 2",
+			}),
 		).toBeInTheDocument();
-		expect(screen.getByText(/Restos du Cœur Lyon 2/)).toBeInTheDocument();
 	});
 
 	describe("collections", () => {

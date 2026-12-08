@@ -1,11 +1,4 @@
-import {
-	ArrowUpRight,
-	CalendarClock,
-	Clock,
-	MapPin,
-	Package,
-	Split,
-} from "lucide-react";
+import { ArrowUpRight, MapPin, Package, Split } from "lucide-react";
 import { useMemo } from "react";
 
 import type {
@@ -17,10 +10,11 @@ import {
 	ReserveMapCard,
 } from "@/components/landing/map/reserve-map-card";
 import type { GeoPoint } from "@/features/auth/auth-api";
-import { LotImage } from "@/features/lots/lot-image";
+import { LotCard, lotBadgeClass } from "@/features/lots/lot-card";
 import type { Lot } from "@/features/lots/lots-api";
 import {
 	BackLink,
+	cardClass,
 	EmptyState,
 	eyebrowClass,
 	PhoneLink,
@@ -32,26 +26,17 @@ import {
 	formatAmount,
 	formatDate,
 	formatDistance,
-	formatPickupWindow,
 	formatQuantity,
 	formatSoon,
 	formatTime,
 	formatUseBy,
 } from "@/lib/format";
 import { directionsUrl, distanceKm } from "@/lib/geo";
-import {
-	ALLERGEN_LABELS,
-	LOT_CATEGORY_LABELS,
-	STORAGE_LABELS,
-	SUPPLIER_TYPE_LABELS,
-} from "@/lib/labels";
+import { ALLERGEN_LABELS, SUPPLIER_TYPE_LABELS } from "@/lib/labels";
 import { daysFromToday, localDate } from "@/lib/local-time";
 import { cn } from "@/lib/utils";
 
 import type { SupplierProfile } from "./association-api";
-
-const chipClass =
-	"rounded-full bg-ink/85 px-3 py-1 text-xs font-semibold backdrop-blur-sm";
 
 const isOpenNow = (lot: Lot, now: number) =>
 	Date.parse(lot.pickup_start) <= now && now < Date.parse(lot.pickup_end);
@@ -181,7 +166,12 @@ export function SupplierPage({
 				</div>
 
 				{soonestFirst.length > 0 && (
-					<dl className="glass mt-6 grid divide-y divide-cream/10 rounded-[24px] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+					<dl
+						className={cn(
+							cardClass,
+							"mt-6 grid divide-y divide-cream/10 sm:grid-cols-3 sm:divide-x sm:divide-y-0",
+						)}
+					>
 						<Fact label="Lots" value={soonestFirst.length} />
 						<Fact
 							label="Prochaine collecte"
@@ -206,7 +196,11 @@ export function SupplierPage({
 							className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2"
 						>
 							{soonestFirst.map((lot) => (
-								<LotCard key={lot.id} lot={lot} badge={pickupBadge(lot, now)} />
+								<AvailableLotCard
+									key={lot.id}
+									lot={lot}
+									badge={pickupBadge(lot, now)}
+								/>
 							))}
 						</ul>
 					) : (
@@ -232,67 +226,43 @@ function Fact({ label, value }: { label: string; value: string | number }) {
 	);
 }
 
-function LotCard({ lot, badge }: { lot: Lot; badge: string | null }) {
+function AvailableLotCard({ lot, badge }: { lot: Lot; badge: string | null }) {
 	const remaining = lot.remaining_quantity;
 	const partlyBooked = remaining < lot.quantity;
 
 	return (
-		<li className="glass flex flex-col overflow-hidden rounded-[28px]">
-			<div className="relative">
-				<LotImage lot={lot} className="h-28" />
-				<div className="absolute inset-x-3 top-3 flex flex-wrap items-start gap-2">
-					<p className={chipClass}>{LOT_CATEGORY_LABELS[lot.category]}</p>
-					<p className={chipClass}>{STORAGE_LABELS[lot.storage]}</p>
-					{badge && (
-						<p
-							className={cn(
-								"ml-auto inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold",
-								badge === "Demain" ? "bg-cream text-ink" : "bg-lime text-ink",
-							)}
-						>
-							{badge === "En ce moment" && (
-								<span
-									aria-hidden="true"
-									className="size-1.5 animate-pulse rounded-full bg-ink"
-								/>
-							)}
-							{badge}
-						</p>
-					)}
-				</div>
-			</div>
-
-			<div className="flex flex-1 flex-col p-5">
-				<h3 className="text-xl leading-tight font-bold tracking-[-0.02em] wrap-anywhere">
-					{lot.title}
-				</h3>
-
-				<div className="mt-3">
-					<p className="flex items-baseline justify-between gap-3">
-						<span className="text-lg font-bold text-lime">
-							{formatQuantity(remaining, lot.unit)}{" "}
-							{remaining < 2 ? "disponible" : "disponibles"}
-						</span>
-						{partlyBooked && (
-							<span className="shrink-0 text-sm text-cream/60">
-								sur {formatAmount(lot.quantity)}
-							</span>
+		<LotCard
+			lot={lot}
+			badge={
+				badge && (
+					<p
+						className={cn(
+							lotBadgeClass,
+							badge === "Demain" ? "bg-ink" : "bg-lime text-ink",
 						)}
+					>
+						{badge}
 					</p>
+				)
+			}
+			quantity={
+				<p>
+					<span className="font-semibold text-lime">
+						{formatQuantity(remaining, lot.unit)}{" "}
+						{remaining < 2 ? "disponible" : "disponibles"}
+					</span>
 					{partlyBooked && (
-						<div
-							aria-hidden="true"
-							className="mt-2 h-1.5 overflow-hidden rounded-full bg-cream/10"
-						>
-							<div
-								className="h-full rounded-full bg-lime"
-								style={{ width: `${(remaining / lot.quantity) * 100}%` }}
-							/>
-						</div>
+						<span className="text-cream/70">
+							{" "}
+							sur {formatAmount(lot.quantity)}
+						</span>
 					)}
-				</div>
-
-				<p className="mt-3 inline-flex items-center gap-2 text-sm text-cream/75">
+				</p>
+			}
+			useBy={useByText(lot.use_by_date)}
+		>
+			<div className="flex flex-col gap-3">
+				<p className="inline-flex items-center gap-2 text-sm text-cream/70">
 					{lot.divisible ? (
 						<>
 							<Split className="size-4 shrink-0" aria-hidden="true" />
@@ -305,45 +275,21 @@ function LotCard({ lot, badge }: { lot: Lot; badge: string | null }) {
 						</>
 					)}
 				</p>
-
-				<div className="mt-4 grid gap-2 border-t border-cream/10 pt-4 text-sm">
-					<p className="flex gap-2">
-						<Clock className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-						<span>
-							Collecte {formatPickupWindow(lot.pickup_start, lot.pickup_end)}
-						</span>
-					</p>
-					<p className="flex gap-2">
-						<CalendarClock
-							className="mt-0.5 size-4 shrink-0"
-							aria-hidden="true"
-						/>
-						<span>{useByText(lot.use_by_date)}</span>
-					</p>
-				</div>
-
-				<div className="mt-auto pt-4">
-					{lot.allergens.length > 0 ? (
-						<>
-							<p aria-hidden="true" className="mb-1.5 text-xs text-cream/60">
-								Allergènes
-							</p>
-							<ul aria-label="Allergènes" className="flex flex-wrap gap-1.5">
-								{lot.allergens.map((allergen) => (
-									<li
-										key={allergen}
-										className="rounded-full border border-tomato/30 bg-tomato/10 px-2.5 py-0.5 text-xs font-semibold text-tomato"
-									>
-										{ALLERGEN_LABELS[allergen]}
-									</li>
-								))}
-							</ul>
-						</>
-					) : (
-						<p className="text-xs text-cream/60">Aucun allergène déclaré</p>
-					)}
-				</div>
+				{lot.allergens.length > 0 ? (
+					<ul aria-label="Allergènes" className="flex flex-wrap gap-1.5">
+						{lot.allergens.map((allergen) => (
+							<li
+								key={allergen}
+								className="rounded-full bg-tomato/10 px-2.5 py-0.5 text-xs font-semibold text-tomato"
+							>
+								{ALLERGEN_LABELS[allergen]}
+							</li>
+						))}
+					</ul>
+				) : (
+					<p className="text-xs text-cream/60">Aucun allergène déclaré</p>
+				)}
 			</div>
-		</li>
+		</LotCard>
 	);
 }

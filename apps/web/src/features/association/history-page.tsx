@@ -1,6 +1,5 @@
 import { CircleCheck } from "lucide-react";
 
-import { LotImage } from "@/features/lots/lot-image";
 import type { QuantityUnit } from "@/features/lots/lots-api";
 import {
 	BackLink,
@@ -45,7 +44,7 @@ export function HistoryPage({ reservations }: { reservations: Reservation[] }) {
 		.sort(latestFirst);
 
 	return (
-		<div className="max-w-2xl">
+		<div>
 			<BackLink to="/association">Mon espace</BackLink>
 
 			<p className={`mt-4 ${eyebrowClass}`}>Espace association</p>
@@ -81,14 +80,14 @@ function Summary({ collected }: { collected: Reservation[] }) {
 	return (
 		<section
 			aria-label="Bilan"
-			className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4"
+			className="mt-6 flex flex-wrap gap-x-10 gap-y-2 border-y border-cream/10 py-5"
 		>
 			{tiles.map((tile, index) => (
 				<p
 					key={tile}
 					className={cn(
-						"rounded-3xl px-4 py-4 text-xl leading-tight font-extrabold tracking-[-0.02em]",
-						index === 0 ? "bg-lime text-ink" : "glass",
+						"text-2xl leading-tight font-bold tracking-[-0.02em] tabular-nums",
+						index === 0 && "text-lime",
 					)}
 				>
 					{tile}
@@ -108,34 +107,32 @@ function MonthSection({
 	const id = `month-${month.replace(/\s/g, "-")}`;
 
 	return (
-		<section aria-labelledby={id} className="mt-10">
+		<section aria-labelledby={id} className="mt-8">
 			<h2 id={id} className={sectionTitleClass}>
 				{month}
 			</h2>
-			<ul aria-labelledby={id} className="mt-4 grid gap-3">
+			<ul
+				aria-labelledby={id}
+				className="mt-2 divide-y divide-cream/10 border-t border-cream/10"
+			>
 				{reservations.map((reservation) => (
 					<li
 						key={reservation.id}
-						className="glass flex items-center gap-4 rounded-3xl p-3 pr-4"
+						className="grid gap-1 py-4 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,2fr)_auto] md:items-center md:gap-6"
 					>
-						<LotImage
-							lot={reservation.lot}
-							className="size-16 shrink-0 rounded-2xl"
-							iconClassName="size-7"
-						/>
-						<div className="min-w-0 flex-1">
-							<p className="font-semibold wrap-anywhere">
-								{reservation.lot.title}
-							</p>
-							<p className="text-sm text-cream/70">
-								{formatQuantity(reservation.quantity, reservation.lot.unit)} ·{" "}
-								{reservation.lot.supplier.name}
-							</p>
-							<p className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-lime">
-								<CircleCheck className="size-3.5" aria-hidden="true" />
-								{formatDateTime(collectedAt(reservation))}
-							</p>
-						</div>
+						<p className="font-semibold wrap-anywhere">
+							{reservation.lot.title}
+						</p>
+						<p className="text-sm text-cream/70 tabular-nums">
+							{formatQuantity(reservation.quantity, reservation.lot.unit)}
+						</p>
+						<p className="text-sm text-cream/70">
+							{reservation.lot.supplier.name}
+						</p>
+						<p className="flex items-center gap-1.5 text-sm font-semibold text-lime tabular-nums">
+							<CircleCheck className="size-4" aria-hidden="true" />
+							{formatDateTime(collectedAt(reservation))}
+						</p>
 					</li>
 				))}
 			</ul>

@@ -3,13 +3,16 @@ import { ArrowLeft, Phone } from "lucide-react";
 import type { ReactNode } from "react";
 
 export const sectionTitleClass =
-	"text-2xl font-extrabold tracking-[-0.03em] md:text-3xl";
+	"text-xl font-bold tracking-[-0.02em] md:text-2xl";
 
 export const eyebrowClass =
 	"text-sm font-semibold tracking-[0.12em] text-lime uppercase";
 
 export const pageTitleClass =
-	"mt-3 text-5xl leading-[0.95] font-extrabold tracking-[-0.04em] wrap-anywhere md:text-6xl";
+	"mt-1 text-3xl leading-tight font-bold tracking-[-0.03em] wrap-anywhere md:text-4xl";
+
+/** Card of a list in a space: one radius, a hairline and a plain raised surface. */
+export const cardClass = "rounded-2xl border border-cream/10 bg-white/70";
 
 export const labelClass =
 	"text-xs font-semibold tracking-[0.14em] text-cream/70 uppercase";
@@ -25,7 +28,7 @@ export function EmptyState({
 	children?: ReactNode;
 }) {
 	return (
-		<div className="mt-4 rounded-[28px] border border-dashed border-cream/20 p-6 text-center">
+		<div className="border-b border-cream/10 py-8 text-center">
 			<p className="font-semibold">{title}</p>
 			{children && (
 				<div className="mt-2 text-sm text-cream/70 [&_a]:font-semibold [&_a]:text-cream [&_a]:underline [&_a]:underline-offset-4">

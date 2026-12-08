@@ -22,11 +22,11 @@ function renderHome(data: Partial<SupplierHomeData> = {}) {
 }
 
 describe("SupplierHome", () => {
-	it("greets the manager and names the supplier", async () => {
+	it("titles the page with the lots, under the supplier and its city", async () => {
 		renderHome();
 
 		expect(
-			await screen.findByRole("heading", { level: 1, name: "Bonjour Marie" }),
+			await screen.findByRole("heading", { level: 1, name: "Mes lots" }),
 		).toBeInTheDocument();
 		expect(
 			screen.getByText("Cantine du lycée Ampère · Lyon"),
