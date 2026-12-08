@@ -1,8 +1,9 @@
-import { Link } from "@tanstack/react-router";
+import { useNavigate } from "@tanstack/react-router";
 import { ArrowUpRight } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { useAuthStore } from "@/features/auth/auth-store";
+import { landingPath } from "@/features/auth/me";
 import { cn } from "@/lib/utils";
 
 import { JOIN_LINKS } from "./content";
@@ -25,19 +26,21 @@ export function JoinButtons({
 	...props
 }: React.HTMLAttributes<HTMLDivElement>) {
 	const isLoggedIn = useAuthStore((state) => state.tokens !== null);
+	const navigate = useNavigate();
 
 	let buttons: ReactNode;
 	if (isLoggedIn) {
 		buttons = (
-			// shortcut: only the association space exists, use homePath(getMe()) once suppliers have one.
-			<Link
-				to="/association"
+			// The space depends on the user's organization, known only from their profile.
+			<button
+				type="button"
+				onClick={async () => navigate({ to: await landingPath() })}
 				data-magnetic
-				className={cn(buttonClass, "bg-lime")}
+				className={cn(buttonClass, "cursor-pointer bg-lime")}
 			>
 				Accéder à mon espace
 				<Arrow />
-			</Link>
+			</button>
 		);
 	} else {
 		buttons = JOIN_LINKS.map((link) => (
