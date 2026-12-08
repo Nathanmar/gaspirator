@@ -63,7 +63,7 @@ export function OrganizationPage({
 	}
 
 	return (
-		<div className="flex max-w-4xl flex-col gap-6">
+		<div className="flex flex-col gap-6">
 			<BackLink to="/admin/organizations">Organisations</BackLink>
 			<MockedNotice />
 

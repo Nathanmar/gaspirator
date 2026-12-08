@@ -44,7 +44,7 @@ export function HistoryPage({ reservations }: { reservations: Reservation[] }) {
 		.sort(latestFirst);
 
 	return (
-		<div>
+		<div className="mx-auto w-full max-w-4xl">
 			<BackLink to="/association">Mon espace</BackLink>
 
 			<p className={`mt-4 ${eyebrowClass}`}>Espace association</p>

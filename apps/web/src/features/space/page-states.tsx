@@ -6,7 +6,10 @@ import { ApiError, FALLBACK_MESSAGE, NetworkError } from "@/lib/api-client";
 
 export function PagePending() {
 	return (
-		<p role="status" className="flex items-center gap-3 pt-10 text-cream/70">
+		<p
+			role="status"
+			className="flex items-center justify-center gap-3 pt-10 text-cream/70"
+		>
 			<LoaderCircle className="size-5 animate-spin" aria-hidden="true" />
 			Chargement…
 		</p>
@@ -21,7 +24,7 @@ export function PageError({ error }: ErrorComponentProps) {
 			: FALLBACK_MESSAGE;
 
 	return (
-		<div className="flex max-w-md flex-col items-start gap-4 pt-10">
+		<div className="mx-auto flex w-full max-w-md flex-col items-start gap-4 pt-10">
 			<FormAlert>{message}</FormAlert>
 			<button
 				type="button"
