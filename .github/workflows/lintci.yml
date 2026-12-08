@@ -1,0 +1,45 @@
+name: Lint CI
+
+# Template called by ci.yml and release.yml, first job of the chain: tests and images wait for it.
+on:
+  workflow_call:
+    inputs:
+      skipBiome:
+        description: Skip the Biome check on files changed since origin/develop (release PRs)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Lint (contract, web, server)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # Biome --changed compares with origin/develop
+
+      # Rules in redocly.yaml.
+      - name: Contract (Redocly)
+        run: npx --yes @redocly/cli@2.87.0 lint openapi.yaml
+
+      - uses: pnpm/action-setup@v6
+        if: ${{ !inputs.skipBiome }}
+      - uses: actions/setup-node@v7
+        if: ${{ !inputs.skipBiome }}
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install dependencies
+        if: ${{ !inputs.skipBiome }}
+        run: pnpm install --frozen-lockfile
+      - name: Web (Biome)
+        if: ${{ !inputs.skipBiome }}
+        run: pnpm exec biome ci --changed --since=origin/develop --no-errors-on-unmatched
+
+      - uses: astral-sh/setup-uv@v6
+      - name: Server (Ruff)
+        working-directory: apps/server
+        run: uv run --frozen --extra dev ruff check .

@@ -1,0 +1,122 @@
+name: Release
+
+# Release PR (develop -> main): everything runs, no path filter, audits block.
+# Merge on main: git-cliff computes the next version from conventional commits,
+# images are rescanned and published to GHCR, then the tag + GitHub Release are created.
+on:
+  pull_request:
+    branches: ["main"]
+  push:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+jobs:
+  # Same chain as ci.yml on the PR: lint -> test-front + test-back -> build-web + build-server.
+  lint:
+    name: Lint
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/lintci.yml
+    with:
+      skipBiome: true
+
+  test-front:
+    name: Test front
+    needs: lint
+    uses: ./.github/workflows/webci.yml
+
+  # Also the contract test (pytest through the Prism proxy).
+  test-back:
+    name: Test back
+    needs: lint
+    uses: ./.github/workflows/serverci.yml
+
+  version:
+    name: Next version
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.bump.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # git-cliff reads every commit since the last tag
+      # Same git-cliff version as the root devDependency, without a pnpm install.
+      - name: Compute version
+        id: bump
+        run: |
+          next=$(npx --yes git-cliff@2.14.2 --bumped-version)
+          # No feat/fix since the last release: git-cliff returns the existing tag, nothing to release.
+          if git rev-parse -q --verify "refs/tags/$next" >/dev/null; then
+            echo "No releasable commit since $next"
+            echo "version=" >> "$GITHUB_OUTPUT"
+          else
+            echo "Next version: $next"
+            echo "version=${next#v}" >> "$GITHUB_OUTPUT"
+          fi
+
+  build-web:
+    name: Build web
+    needs: [version, test-front, test-back]
+    # PR: version is skipped. Push: lint and tests are skipped. Run anyway, but never after a failure.
+    if: ${{ !cancelled() && !failure() }}
+    uses: ./.github/workflows/imageci.yml
+    permissions:
+      contents: read
+      packages: write
+    with:
+      name: web
+      context: .
+      dockerfile: apps/web/Dockerfile.vite
+      push: ${{ github.event_name == 'push' }}
+      version: ${{ needs.version.outputs.version }}
+
+  build-server:
+    name: Build server
+    needs: [version, test-front, test-back]
+    if: ${{ !cancelled() && !failure() }}
+    uses: ./.github/workflows/imageci.yml
+    permissions:
+      contents: read
+      packages: write
+    with:
+      name: server
+      context: apps/server
+      dockerfile: apps/server/Dockerfile
+      push: ${{ github.event_name == 'push' }}
+      version: ${{ needs.version.outputs.version }}
+
+  # Last, so a failed scan or push never leaves a release without its images.
+  release:
+    name: GitHub Release
+    needs: [version, build-web, build-server]
+    if: needs.version.outputs.version != ''
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      TAG: v${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Release notes
+        run: npx --yes git-cliff@2.14.2 --unreleased --tag "$TAG" --strip all > notes.md
+      - name: Create tag and release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" --notes-file notes.md
+
+  codeql:
+    name: CodeQL
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [javascript-typescript, python, actions]
+    uses: ./.github/workflows/codeql.yml
+    permissions:
+      contents: read
+      security-events: write
+    with:
+      language: ${{ matrix.language }}

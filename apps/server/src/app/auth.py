@@ -6,14 +6,15 @@ from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
 import bcrypt
+import jwt
 from fastapi import Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from jose import JWTError, jwt
 from sqlalchemy.orm import Session
 
 from app.db import get_session
 from app.errors import forbidden, unauthorized
-from app.models import Supplier, User
+from app.models import Association, Supplier, User
+from app.schemas import UserRole
 from app.settings import get_settings
 
 ALGORITHM = "HS256"
@@ -56,7 +57,7 @@ def decode_access_token(token: str) -> dict[str, object] | None:
     """Claims of a valid, unexpired access token; None otherwise."""
     try:
         claims = jwt.decode(token, get_settings().secret_key, algorithms=[ALGORITHM])
-    except JWTError:
+    except jwt.PyJWTError:
         return None
     if claims.get("type") != ACCESS_TOKEN_TYPE:
         return None
@@ -99,3 +100,24 @@ def get_current_supplier(user: Annotated[User, Depends(get_current_user)]) -> Su
     if user.supplier is None:
         raise forbidden("Action réservée aux fournisseurs.")
     return user.supplier
+
+
+def get_current_association(user: Annotated[User, Depends(get_current_user)]) -> Association:
+    """FastAPI dependency: the association run by the current user, or 403.
+
+    As a dependency, the role is checked before the request body and the query
+    parameters are validated.
+    """
+    if user.association is None:
+        raise forbidden("Action réservée aux associations.")
+    return user.association
+
+
+def get_current_admin(user: Annotated[User, Depends(get_current_user)]) -> User:
+    """FastAPI dependency: the current user if they are a platform admin, or 403.
+
+    As a dependency, the role is checked before the path and query parameters are validated.
+    """
+    if user.role != UserRole.ADMIN:
+        raise forbidden("Action réservée aux admins de la plateforme.")
+    return user

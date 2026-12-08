@@ -11,9 +11,11 @@ from pydantic import (
     ConfigDict,
     EmailStr,
     Field,
+    SerializerFunctionWrapHandler,
     ValidationInfo,
     field_serializer,
     field_validator,
+    model_serializer,
     model_validator,
 )
 from pydantic_core import PydanticCustomError
@@ -93,6 +95,11 @@ class LotStatus(StrEnum):
     EXPIRED = "expired"
 
 
+class ReservationStatus(StrEnum):
+    BOOKED = "booked"
+    COLLECTED = "collected"
+
+
 class StrictModel(BaseModel):
     """Request body model: unknown fields are rejected (additionalProperties: false)."""
 
@@ -121,18 +128,59 @@ class SupplierSummary(BaseModel):
     contact_phone: str
 
 
+class Supplier(SupplierSummary):
+    """Full supplier, seen by its manager (`Supplier` of the contract)."""
+
+    legal_id: str
+    created_at: datetime
+
+
+class AssociationSummary(BaseModel):
+    """Association as seen by the suppliers (`AssociationSummary` of the contract)."""
+
+    id: int
+    name: str
+    address: Address
+    location: GeoPoint
+    contact_phone: str
+
+
+class Association(AssociationSummary):
+    """Full association, seen by its manager (`Association` of the contract)."""
+
+    legal_id: str
+    created_at: datetime
+
+
+class Me(BaseModel):
+    """The logged-in user (`Me` of the contract)."""
+
+    id: int
+    email: EmailStr
+    firstname: str
+    lastname: str
+    role: UserRole
+    supplier: Supplier | None = Field(
+        description="Fournisseur dont l'utilisateur est responsable, null sinon"
+    )
+    association: Association | None = Field(
+        description="Association dont l'utilisateur est responsable, null sinon"
+    )
+
+
 class SupplierCreate(StrictModel):
     name: str = Field(min_length=2, max_length=255)
     legal_id: str = Field(pattern=r"^\d{14}$", description="SIRET (14 chiffres)")
     supplier_type: SupplierType
-    address: Address
+    # Optional at registration: found from the SIRET or RNA number (app.company_registry).
+    address: Address | None = None
     contact_phone: str = Field(min_length=10, max_length=20)
 
 
 class AssociationCreate(StrictModel):
     name: str = Field(min_length=2, max_length=255)
     legal_id: str = Field(pattern=r"^W\d{9}$", description="N° RNA (W suivi de 9 chiffres)")
-    address: Address
+    address: Address | None = None
     contact_phone: str = Field(min_length=10, max_length=20)
 
 
@@ -267,6 +315,74 @@ class Lot(BaseModel):
         return _to_utc(value)
 
 
+# ----- Reservations -----
+
+
+class ReservationCreate(StrictModel):
+    """`quantity` is required for a divisible lot; omitted, an indivisible lot is reserved
+    as a whole. Both rules need the lot: they are checked by the route."""
+
+    quantity: Decimal | None = Field(default=None, gt=0, max_digits=12, decimal_places=3)
+    pickup_at: AwareDatetime = Field(description="Heure de passage, dans le créneau de collecte")
+
+
+class LotSummary(BaseModel):
+    """Lot as it appears in a reservation."""
+
+    id: int
+    title: str
+    unit: QuantityUnit
+    divisible: bool
+    use_by_date: date
+    storage: Storage
+    pickup_start: datetime
+    pickup_end: datetime
+    supplier: SupplierSummary
+
+    @field_serializer("pickup_start", "pickup_end")
+    def _serialize_utc(self, value: datetime) -> datetime:
+        return _to_utc(value)
+
+
+class Reservation(BaseModel):
+    id: int
+    lot: LotSummary
+    association: AssociationSummary
+    quantity: float
+    pickup_at: datetime
+    status: ReservationStatus
+    pickup_code: str | None = Field(
+        default=None,
+        pattern=r"^\d{6}$",
+        description="Code de collecte, renvoyé uniquement à l'association qui a réservé",
+    )
+    created_at: datetime
+    collected_at: datetime | None
+
+    @field_serializer("pickup_at", "created_at", "collected_at")
+    def _serialize_utc(self, value: datetime | None) -> datetime | None:
+        return None if value is None else _to_utc(value)
+
+    @model_serializer(mode="wrap")
+    def _omit_hidden_pickup_code(self, handler: SerializerFunctionWrapHandler):
+        """The pickup code is left out, not null, for whoever must not see it.
+
+        No return annotation: pydantic then keeps the model schema in the OpenAPI.
+        """
+        data = handler(self)
+        if data.get("pickup_code") is None:
+            data.pop("pickup_code", None)
+        return data
+
+
+class ReservationList(BaseModel):
+    data: list[Reservation]
+
+
+class PickupConfirmation(StrictModel):
+    pickup_code: str = Field(pattern=r"^\d{6}$", description="Code de collecte (6 chiffres)")
+
+
 # ----- Pagination -----
 
 
@@ -279,6 +395,37 @@ class PageMeta(BaseModel):
 class LotPage(BaseModel):
     data: list[Lot]
     meta: PageMeta
+
+
+class RegistrationRequestPage(BaseModel):
+    data: list[RegistrationRequest]
+    meta: PageMeta
+
+
+class ReservationPage(BaseModel):
+    data: list[Reservation]
+    meta: PageMeta
+
+
+class LotList(BaseModel):
+    data: list[Lot]
+
+
+# ----- Fournisseurs (US-03) -----
+
+
+class SupplierSearchResult(SupplierSummary):
+    distance_km: float
+    available_lots_count: int
+
+
+class SupplierSearchPage(BaseModel):
+    data: list[SupplierSearchResult]
+    meta: PageMeta
+
+
+class SupplierProfile(SupplierSummary):
+    available_lots_count: int
 
 
 # ----- Erreurs -----

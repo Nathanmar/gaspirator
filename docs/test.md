@@ -23,15 +23,39 @@ apps/web/
     ├── fixtures/                         # données de test partagées, typées avec le contrat
     ├── components/
     │   ├── loader.test.tsx
-    │   └── landing/hud.test.tsx
-    └── features/auth/
-        ├── auth-api.test.ts
-        ├── auth-store.test.ts
-        ├── login-form.test.tsx
-        ├── login-page.test.tsx
-        ├── login-schema.test.ts
-        ├── register-page.test.tsx
-        └── register-schema.test.ts
+    │   ├── space-layout.test.tsx
+    │   └── landing/
+    │       ├── hud.test.tsx
+    │       └── join-buttons.test.tsx
+    ├── lib/
+    │   ├── format.test.ts
+    │   └── local-time.test.ts
+    └── features/
+        ├── association/
+        │   ├── association-api.test.ts
+        │   ├── association-home.test.tsx
+        │   ├── association-loader.test.ts
+        │   ├── history-page.test.tsx
+        │   ├── reservation-page.test.tsx
+        │   └── suppliers-map.test.tsx
+        ├── auth/
+        │   ├── auth-api.test.ts
+        │   ├── auth-guard.test.ts
+        │   ├── auth-store.test.ts
+        │   ├── authorized-request.test.ts
+        │   ├── login-form.test.tsx
+        │   ├── login-page.test.tsx
+        │   ├── login-schema.test.ts
+        │   ├── me.test.ts
+        │   ├── register-page.test.tsx
+        │   └── register-schema.test.ts
+        ├── lots/
+        │   ├── lot-schema.test.ts
+        │   └── lots-api.test.ts
+        └── supplier/
+            ├── publish-lot-page.test.tsx
+            ├── supplier-home.test.tsx
+            └── supplier-loader.test.ts
 ```
 
 - `test/` reproduit l'arborescence de `src/` : le test de `src/a/b.ts` est `test/a/b.test.ts`.
@@ -64,7 +88,7 @@ Depuis `apps/web` :
 
 Depuis la racine, `pnpm test` lance aussi les tests du web.
 
-La CI ne lance pas encore Vitest (seulement `check-types` et `build`) : lancer `pnpm test` avant de pousser.
+La CI web (`.github/workflows/webci.yml`) lance `check-types`, `pnpm test` et `build` sur les PR vers `develop`.
 
 ## Outils partagés
 
@@ -75,8 +99,10 @@ Les tests ne contactent jamais de serveur : ils remplacent `fetch` par un mock (
 | Outil | Rôle |
 | ----- | ---- |
 | `mockFetch(response)` | Remplace `fetch` par un mock qui renvoie `response` et le retourne pour vérifier les appels |
+| `mockApi({ "/me": response, … })` | Remplace `fetch` par un mock qui répond selon le chemin, quelle que soit la query string. Pour les écrans qui font plusieurs requêtes |
 | `jsonResponse(status, body)` | Construit une vraie `Response` JSON (`new Response(...)`), comme celle d'un navigateur |
 | `sentBody(fetchMock)` | Relit le corps JSON de la première requête envoyée |
+| `requestedPaths(fetchMock)` | Chemins demandés, dans l'ordre, avec la query string (`/suppliers?radius_km=25`) |
 
 Pour simuler une coupure réseau : `globalThis.fetch = vi.fn<typeof fetch>().mockRejectedValue(new TypeError("Failed to fetch"))`.
 
@@ -88,7 +114,11 @@ Le corps d'une `Response` ne se lit qu'une fois : appeler le code testé une seu
 
 ### Données : `test/fixtures/`
 
-`tokens` (réponse de `POST /auth/login`), `supplierRegistration`, `associationRegistration` et `createdRegistration` (requêtes et réponse de `POST /registration-requests`). Elles sont typées avec les types du contrat (`satisfies`) : si le contrat change, `check-types` le signale.
+`tokens` (réponse de `POST /auth/login`), `supplierRegistration`, `associationRegistration` et `createdRegistration` (requêtes et réponse de `POST /registration-requests`). `association.ts` : les comptes renvoyés par `GET /me` (`associationMe`, `supplierMe`, `adminMe`), des fournisseurs trouvés autour de l'association et des réservations (à venir, collectée), plus `firstPage(data)` pour une réponse paginée. `lots.ts` : le formulaire de publication rempli (`lotFormValues`), le corps de `POST /lots` qui lui correspond (`lotCreate`), des lots disponible, réservé et expiré, et `NOW`, l'instant auquel les tests de dates figent l'horloge. Elles sont typées avec les types du contrat : si le contrat change, `check-types` le signale.
+
+### Figer l'horloge
+
+Les règles de dates (DLC passée, créneau terminé) dépendent de l'heure. Les tests qui les vérifient figent l'horloge avec `vi.useFakeTimers({ toFake: ["Date"] })` puis `vi.setSystemTime(NOW)`, et la rendent avec `vi.useRealTimers()` après chaque test. Seule la date est simulée : user-event garde ses vraies minuteries.
 
 ## Écrire un test
 
@@ -125,13 +155,15 @@ Chaque fonctionnalité suit le cycle Red → Green → Refactor, avec un commit 
 
 | Étape | Contenu du commit | Message |
 | ----- | ----------------- | ------- |
-| Red | Uniquement les tests, qui échouent | `test(web): RED <description>` |
-| Green | Uniquement le code minimal qui les fait passer, **sans modifier les tests** | `feat(web): GREEN <description>` |
-| Refactor | Nettoyage sans changer le comportement, tests toujours verts | `refactor(web): REFACTOR <description>` |
+| Red | Uniquement les tests, qui échouent | `test(web): <description>` |
+| Green | Uniquement le code minimal qui les fait passer, **sans modifier les tests** | `feat(web): <description>` ou `fix(web): …` |
+| Refactor | Nettoyage sans changer le comportement, tests toujours verts | `refactor(web): <description>` |
+
+Le type du commit indique l'étape : commitlint refuse un sujet qui commence par une majuscule, comme `RED` ou `GREEN`.
 
 Ne pas ouvrir de PR sur un commit Red : `check-types` échoue tant que le code testé n'existe pas.
 
-Une fonctionnalité découpée en plusieurs étapes utilise des branches empilées : chaque branche part de la précédente (`test/auth-api` → `test/auth-store` → `test/login-page` → `test/register-schema` → `test/register-page`), et la PR de la dernière contient tout.
+Chaque branche part de `develop` à jour et sa PR vise `develop`. Son préfixe suit ce qu'elle apporte (`feat/…` pour une fonctionnalité, même faite en TDD), pas l'étape TDD.
 
 ## Ce qui est testé
 
@@ -178,6 +210,12 @@ Formulaire de connexion (TanStack Form) validé par `loginSchema`. Il reçoit un
 | --- | ---------------- |
 | Requête | `POST http://api.test/registration-requests` avec le corps `RegistrationRequestCreate`, renvoie la demande créée |
 
+### `logout` — `src/features/auth/auth-api.ts`
+
+| Cas | Résultat attendu |
+| --- | ---------------- |
+| Requête | `POST http://api.test/auth/logout`, en-tête `Authorization: Bearer <access_token>`, corps `{ refresh_token }` ; la réponse 204 n'a pas de corps |
+
 ### `useAuthStore` — `src/features/auth/auth-store.ts`
 
 | Cas | Résultat attendu |
@@ -191,9 +229,12 @@ Formulaire de connexion (TanStack Form) validé par `loginSchema`. Il reçoit un
 | --- | ---------------- |
 | `?role=supplier` | Affiche « Espace fournisseur » |
 | Lien d'inscription | « Créer un compte » mène à `/register` avec le même `role` |
-| Connexion réussie | Tokens enregistrés, redirection vers `/` |
+| Connexion d'une association | Tokens enregistrés, `GET /me`, redirection vers `/association` |
+| Connexion d'un fournisseur | Redirection vers `/supplier` |
+| Connexion d'un admin | Redirection vers `/` : son espace n'existe pas encore |
+| `GET /me` en échec après la connexion | L'utilisateur reste connecté, redirection vers `/` |
 | 401 | « E-mail ou mot de passe incorrect. » (notre texte, pas celui du serveur) |
-| 403 | « Votre compte n'est pas encore actif : … » |
+| 403 | Message du serveur (demande en attente ou refusée) |
 | Serveur injoignable | Message de `NetworkError` |
 
 ### `registerSchema` — `src/features/auth/register-schema.ts`
@@ -232,14 +273,222 @@ Inscription en deux étapes : le compte, puis l'organisation.
 | Étape 2 vide | Erreurs affichées, aucune requête |
 | Fournisseur valide | `{ supplier, account }` envoyé, écran « Demande envoyée » avec le nom saisi |
 | Association valide | `{ association, account }` envoyé, écran « Demande envoyée » avec le nom saisi (pas celui de la réponse : le mock renvoie toujours le même exemple) |
-| 409 | « Un compte existe déjà avec cette adresse e-mail, ce SIRET ou ce n° RNA. » |
+| 409 | Message du serveur (e-mail, ou SIRET / n° RNA déjà utilisé) |
+| 422 | « Certaines informations ont été refusées : » suivi des champs refusés, avec leur libellé (« E-mail : adresse e-mail invalide ») |
 | Serveur injoignable | Message de `NetworkError` |
+
+### `redirectIfLoggedIn` et `requireLogin` — `src/features/auth/auth-guard.ts`
+
+`redirectIfLoggedIn` est le `beforeLoad` des routes `/login` et `/register`, `requireLogin(role)` celui des espaces connectés.
+
+| Cas | Résultat attendu |
+| --- | ---------------- |
+| Visiteur sur `/login` | La page s'ouvre |
+| Utilisateur connecté sur `/login` | Redirection vers `/` |
+| Utilisateur connecté sur un espace | La page s'ouvre |
+| Visiteur sur un espace | Redirection vers `/login?role=association` |
+
+### `authorizedRequest` — `src/features/auth/authorized-request.ts`
+
+Appel d'une route réservée aux utilisateurs connectés. Le token d'accès dure 15 minutes ; le contrat demande au client de le renouveler lui-même (`POST /auth/refresh`).
+
+| Cas | Résultat attendu |
+| --- | ---------------- |
+| Requête | En-tête `Authorization: Bearer <access_token>` |
+| 401 (token d'accès expiré) | `POST /auth/refresh` avec le refresh token, nouveaux tokens enregistrés, la requête repart avec le nouveau token |
+| Deux requêtes expirées en même temps | Un seul renouvellement : l'API invalide un refresh token dès qu'il sert |
+| Refresh token refusé | Tokens oubliés, `SessionExpiredError` (« Votre session a expiré. Reconnectez-vous. ») |
+| Serveur injoignable pendant le renouvellement | `NetworkError`, la session est gardée |
+| Pas de session | `SessionExpiredError`, aucune requête |
+
+### `getMe` et `homePath` — `src/features/auth/me.ts`
+
+| Cas | Résultat attendu |
+| --- | ---------------- |
+| `getMe` | `GET /me`, renvoie l'utilisateur connecté |
+| Responsable d'une association | `homePath` vaut `/association` |
+| Responsable d'un fournisseur | `homePath` vaut `/supplier` |
+| Admin | `homePath` vaut `/` (pas encore d'espace) |
+
+### `searchSuppliers`, `listMyReservations` et `getReservation` — `src/features/association/association-api.ts`
+
+| Cas | Résultat attendu |
+| --- | ---------------- |
+| `searchSuppliers({ radius_km: 25 })` | `GET /suppliers?radius_km=25` avec le token ; sans latitude ni longitude, l'API cherche autour de l'association |
+| `listMyReservations()` | `GET /me/reservations` |
+| `listMyReservations({ per_page: 100 })` | `GET /me/reservations?per_page=100` |
+| `getReservation(3)` | `GET /reservations/3`, avec le code de collecte |
+
+### Loaders de l'espace association — `src/features/association/association-loader.ts`
+
+L'espace est une route de mise en page (`routes/association/route.tsx`) : son `beforeLoad` vérifie la session et l'association avant les pages. Chaque page charge ensuite ses propres données.
+
+| Cas | Résultat attendu |
+| --- | ---------------- |
+| `loadAssociationAccount`, responsable d'une association | `GET /me`, renvoie le prénom et l'association |
+| `loadAssociationAccount`, compte sans association | Redirection vers `/` |
+| Session expirée (n'importe quel loader) | Un seul message « Votre session a expiré. Reconnectez-vous. », redirection vers `/login?role=association` |
+| `loadAssociationHome(25)` | Réservations et fournisseurs à 25 km, en parallèle |
+| `loadReservationHistory` | `GET /me/reservations?per_page=100` (le maximum d'une page) |
+| `loadReservation(3)` | `GET /reservations/3` |
+| `?radius_km=25` | Gardé |
+| Autre rayon (`7`, `loin`) | Ignoré : rayon par défaut (10 km) |
+
+### `AssociationHome` — `src/features/association/association-home.tsx`
+
+Accueil de l'espace association (`/association`).
+
+| Cas | Résultat attendu |
+| --- | ---------------- |
+| Accueil | « Bonjour Marie » et le nom de l'association |
+| Collectes à venir | Réservations `booked`, l'heure de passage la plus proche d'abord |
+| Contenu d'une collecte | Image du lot (illustration tant que le contrat n'a pas de photo), lot, quantité, conservation, fournisseur, heure de passage réservée (« mar. 3 nov. à 15:15 ») |
+| Code de collecte | Absent de l'accueil : toute la carte mène à `/association/reservations/{id}` |
+| Réservations collectées | Absentes de l'accueil : lien « Historique des collectes » vers `/association/history` |
+| Aucune collecte | « Aucune collecte prévue pour l'instant. » |
+| Fournisseurs autour | Dans l'ordre de l'API (le plus proche d'abord) : type, nom, distance (« 350 m », « 4,3 km »), nombre de lots, adresse, lien `tel:` |
+| « Liste » / « Carte » | Change de vue sur la même page (`aria-pressed`) |
+| Rayon de recherche | Liens 5, 10, 25 et 50 km ; le rayon actuel porte `aria-current="page"` |
+| Aucun fournisseur | « Aucun fournisseur n'a de lot disponible à moins de 10 km. » et un lien vers le rayon suivant (pas à 50 km) |
+
+### `SuppliersMap` — `src/features/association/suppliers-map.tsx`
+
+Vue « Carte » : l'association au centre, chaque fournisseur dans sa vraie direction, à l'échelle du rayon. Elle tient la place de la future carte interactive (Google Maps), avec les mêmes entrées.
+
+| Cas | Résultat attendu |
+| --- | ---------------- |
+| Centre | « Vous » |
+| Placement | Un fournisseur au nord est au-dessus du centre, un fournisseur au sud-est en dessous à droite |
+| Sélection | Le plus proche d'abord ; toucher un point affiche sa fiche (`aria-pressed`, lien `tel:`) |
+
+### `ReservationPage` — `src/features/association/reservation-page.tsx`
+
+Page d'une collecte (`/association/reservations/{id}`), à ouvrir en allant chercher le lot.
+
+| Cas | Résultat attendu |
+| --- | ---------------- |
+| Lot | Titre, quantité, conservation, « À consommer jusqu'au mer. 4 nov. » |
+| Collecte à venir | Code en grand (« 482 913 ») et « Montrez ce code au fournisseur » |
+| Où et quand | Heure de passage réservée, créneau du fournisseur (« entre 14:00 et 16:00 »), fournisseur et adresse |
+| Itinéraire | Lien Google Maps vers la position du fournisseur, dans un nouvel onglet |
+| Téléphone | Lien `tel:` |
+| Retour | « Mes collectes » mène à `/association` |
+| Collecte terminée | « Collectée le … », ni code ni itinéraire |
+
+### `HistoryPage` — `src/features/association/history-page.tsx`
+
+| Cas | Résultat attendu |
+| --- | ---------------- |
+| Liste | Réservations collectées seulement, groupées par mois (« Novembre 2026 »), la plus récente d'abord |
+| Contenu | Lot, quantité, fournisseur, date de collecte |
+| Bilan | Nombre de collectes et total par unité (« 20 portions », « 5,5 kg ») ; pas d'unité à zéro |
+| Aucune | « Aucune collecte terminée pour l'instant. » |
+| Retour | « Mon espace » mène à `/association` |
+
+### `createLot` et `listMyLots` — `src/features/lots/lots-api.ts`
+
+| Cas | Résultat attendu |
+| --- | ---------------- |
+| `createLot(lot)` | `POST /lots` avec le token et le lot en JSON, renvoie le lot créé |
+| `listMyLots()` | `GET /me/lots` |
+| `listMyLots({ per_page: 100 })` | `GET /me/lots?per_page=100` |
+
+### `lotSchema` — `src/features/lots/lot-schema.ts`
+
+Règles de `LotCreate` dans le contrat et critères de l'US-02. L'horloge est figée au 2 novembre 2026, 10:00 à Lyon.
+
+| Cas | Résultat attendu |
+| --- | ---------------- |
+| Formulaire valide | Corps de `POST /lots` : quantité en nombre, créneau en UTC (14:00 à Lyon → `13:00:00.000Z` en novembre) |
+| Quantité « 3,5 » | `3.5` : la virgule est acceptée |
+| Formulaire vide | Une erreur par champ obligatoire (titre, catégorie, quantité, unité, conservation, DLC, début et fin du créneau) |
+| Valeurs par défaut | Lot divisible, aucun allergène |
+| Titre de plus de 120 caractères | « Le titre doit contenir au plus 120 caractères. » |
+| Quantité `0`, `-2`, `0,0` | « La quantité doit être supérieure à 0. » |
+| Quantité « trente » | « Saisissez un nombre, par exemple 12 ou 3,5. » |
+| Plus de 3 décimales, 10 chiffres avant la virgule | Refusées : l'API garde les quantités en `NUMERIC(12, 3)` |
+| DLC passée | « La date limite de consommation est déjà passée. » ; aujourd'hui est accepté |
+| Fin du créneau égale ou avant le début | « La fin du créneau doit être après son début. » |
+| Fin du créneau après le jour de la DLC | Refusée ; 23:30 le jour de la DLC est accepté |
+| Fin du créneau déjà passée | « La fin du créneau est déjà passée. » |
+
+### Loaders de l'espace fournisseur — `src/features/supplier/supplier-loader.ts`
+
+Même organisation que l'espace association : `routes/supplier/route.tsx` vérifie la session et le fournisseur avant les pages.
+
+| Cas | Résultat attendu |
+| --- | ---------------- |
+| `loadSupplierAccount`, responsable d'un fournisseur | `GET /me`, renvoie le prénom et le fournisseur |
+| `loadSupplierAccount`, compte sans fournisseur | Redirection vers `/` |
+| Session expirée | « Votre session a expiré. Reconnectez-vous. », redirection vers `/login?role=supplier` |
+| `loadSupplierLots` | `GET /me/lots?per_page=100`, renvoie les lots |
+
+### `SupplierHome` — `src/features/supplier/supplier-home.tsx`
+
+Accueil de l'espace fournisseur (`/supplier`).
+
+| Cas | Résultat attendu |
+| --- | ---------------- |
+| En-tête | « Bonjour Marie », nom du fournisseur et ville |
+| « Publier un lot » | Mène à `/supplier/lots/new` |
+| Liste « Mes lots » | Dans l'ordre de l'API (le plus récent d'abord), avec statut, quantité, créneau, DLC et conservation |
+| Lot disponible en partie réservé | « 30 portions · reste 18 portions » |
+| Lot réservé ou expiré | Statut « Réservé » ou « Expiré », sans quantité restante |
+| Aucun lot | « Aucun lot publié pour l'instant. » et un lien « Publier votre premier lot » |
+
+### `PublishLotPage` — `src/features/supplier/publish-lot-page.tsx`
+
+Page `/supplier/lots/new` et son formulaire (`src/features/lots/lot-form.tsx`). Les champs de date se remplissent avec `fireEvent.change` : un sélecteur de date natif ne se tape pas touche par touche.
+
+| Cas | Résultat attendu |
+| --- | ---------------- |
+| Formulaire rempli | `POST /lots` avec `lotCreate`, message « « Hachis parmentier » est publié. », retour à `/supplier` |
+| « Lot divisible » décoché | `divisible: false` envoyé ; la case est cochée par défaut |
+| Formulaire vide | Une erreur sous chaque champ obligatoire, aucune requête |
+| 422 | Liste des champs refusés avec leur libellé (« Fin du créneau : … ») |
+| Serveur injoignable | Message de `NetworkError` |
+| Session expirée | Message de session expirée, redirection vers `/login?role=supplier` |
+
+### `SpaceLayout` — `src/components/space-layout.tsx`
+
+| Cas | Résultat attendu |
+| --- | ---------------- |
+| Affichage | La page de l'espace sous l'en-tête |
+| « Se déconnecter » | Tokens oubliés, retour à `/` |
+
+### Formats — `src/lib/format.ts`
+
+| Cas | Résultat attendu |
+| --- | ---------------- |
+| Distance de moins d'1 km | En mètres (« 350 m ») |
+| Autre distance | En km, une décimale (« 4,3 km ») |
+| Quantité | Unité en français (« 12 portions », « 3,5 kg », « 24 pièces ») ; singulier pour 1 |
+| Date et heure | Heure de Lyon, quel que soit le fuseau de l'appareil (« mar. 3 nov. à 15:15 », heure d'été comprise) |
+| Plage de passage | « mar. 3 nov., entre 14:00 et 16:00 » ; une seule heure si début = fin ; les deux jours si elle passe minuit |
+| Date seule (DLC) | « mer. 4 nov. », sans décalage de fuseau |
+| Mois | « Novembre 2026 », à l'heure de Lyon (le 31 octobre à 23:30 UTC est déjà en novembre) |
+| Code de collecte | Deux groupes de trois chiffres (« 482 913 ») |
+
+### Heure de Lyon — `src/lib/local-time.ts`
+
+Les dates tapées dans le formulaire sont lues à l'heure de Lyon, comme elles sont affichées.
+
+| Cas | Résultat attendu |
+| --- | ---------------- |
+| `localToday()` à 23:30 UTC le 8 décembre | `2026-12-09` : il est déjà 00:30 à Lyon |
+| `localDateTimeToIso("2026-12-08T14:00")` | `2026-12-08T13:00:00.000Z` (heure d'hiver) |
+| `localDateTimeToIso("2026-07-01T14:00")` | `2026-07-01T12:00:00.000Z` (heure d'été) |
+| Juste après le passage à l'heure d'été (29 mars 2026, 03:30) | `01:30:00.000Z` : le décalage de l'heure d'été est appliqué |
 
 ### `Hud` — `src/components/landing/hud.tsx`
 
 | Cas | Résultat attendu |
 | --- | ---------------- |
 | Bouton « Rejoindre » | Mène à `/register` |
+| Connecté | « Se déconnecter » remplace « Rejoindre » |
+| « Se déconnecter » | `POST /auth/logout`, tokens oubliés, « Rejoindre » revient |
+| Déconnexion refusée par l'API (token expiré) | La session locale se termine quand même |
+| Double toucher sur « Se déconnecter » | Une seule requête |
 
 ### `Loader` — `src/components/loader.tsx`
 

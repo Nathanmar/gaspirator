@@ -1,0 +1,100 @@
+name: Image CI
+
+on:
+  workflow_call:
+    inputs:
+      name:
+        description: Image name (web, server)
+        required: true
+        type: string
+      context:
+        description: Docker build context
+        required: true
+        type: string
+      dockerfile:
+        description: Path to the Dockerfile
+        required: true
+        type: string
+      push:
+        description: Publish the image to ghcr.io after a passing scan
+        type: boolean
+        default: false
+      version:
+        description: Semver (1.4.2) to also tag the image with 1.4.2 and 1.4, empty for none
+        type: string
+        default: ""
+
+jobs:
+  image:
+    name: Build & scan image (${{ inputs.name }})
+    runs-on: ubuntu-24.04
+    env:
+      IMAGE_TAR: /tmp/gaspirator-${{ inputs.name }}.tar
+      REPORT: /tmp/trivy-${{ inputs.name }}.txt
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build image
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ inputs.context }}
+          file: ${{ inputs.dockerfile }}
+          tags: gaspirator-${{ inputs.name }}:${{ github.sha }}
+          outputs: type=docker,dest=${{ env.IMAGE_TAR }}
+          cache-from: type=gha,scope=${{ inputs.name }}
+          cache-to: type=gha,mode=max,scope=${{ inputs.name }}
+
+      - name: Trivy scan
+        uses: aquasecurity/trivy-action@0.35.0
+        with:
+          version: v0.76.2
+          input: ${{ env.IMAGE_TAR }}
+          format: table
+          output: ${{ env.REPORT }}
+          severity: HIGH,CRITICAL
+          exit-code: 1
+          # Only block on CVEs that have a fix; apk/apt upgrade in the Dockerfiles pulls those in.
+          ignore-unfixed: true
+
+      - name: Add report to job summary
+        if: always()
+        run: |
+          {
+            echo "### Trivy report: ${{ inputs.name }}"
+            echo '```'
+            cat "$REPORT"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Image tags
+        if: inputs.push
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/gaspirator-${{ inputs.name }}
+          tags: |
+            type=semver,pattern={{version}},value=${{ inputs.version }},enable=${{ inputs.version != '' }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ inputs.version }},enable=${{ inputs.version != '' }}
+            type=sha,prefix=sha-
+            type=raw,value=latest
+
+      - name: Log in to GHCR
+        if: inputs.push
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Same inputs as the build above, so every layer comes from the gha cache.
+      - name: Push image
+        if: inputs.push
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ inputs.context }}
+          file: ${{ inputs.dockerfile }}
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=${{ inputs.name }}

@@ -11,8 +11,9 @@ from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from app.settings import get_settings
+from app.db import ConcurrencyLimit
 from app.errors import ApiError, api_error_handler, validation_exception_handler
-from app import auth_routes, lots, registration
+from app import admin, auth_routes, lots, profile, registration, reservations, suppliers
 
 
 load_dotenv()
@@ -28,10 +29,14 @@ settings = get_settings()
 
 app = FastAPI(
     title=settings.app_name,
-    description="A Python API built with Better Fullstack",
+    description="A platform that connects food suppliers (canteens, hospitals, supermarkets…) with charities, so surplus food is donated instead of thrown away.",
     version="0.1.0",
     lifespan=lifespan,
 )
+
+# Inside CORS (the last middleware added is the outermost): never more requests to the API
+# in flight than database connections, see app.db.ConcurrencyLimit.
+app.add_middleware(ConcurrencyLimit, path_prefix=f"{settings.api_prefix}/")
 
 app.add_middleware(
     CORSMiddleware,
@@ -48,6 +53,10 @@ app.add_exception_handler(ApiError, api_error_handler)
 app.include_router(registration.router, prefix="/api/v1")
 app.include_router(auth_routes.router, prefix="/api/v1")
 app.include_router(lots.router, prefix="/api/v1")
+app.include_router(profile.router, prefix="/api/v1")
+app.include_router(reservations.router, prefix="/api/v1")
+app.include_router(suppliers.router, prefix="/api/v1")
+app.include_router(admin.router, prefix="/api/v1")
 
 
 @app.get("/")

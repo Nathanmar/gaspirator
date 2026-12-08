@@ -7,6 +7,11 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
+# Pull security patches released since the base image was published.
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
+
 COPY --from=ghcr.io/astral-sh/uv:0.9.17 /uv /uvx /usr/local/bin/
 
 COPY pyproject.toml ./
@@ -25,5 +30,6 @@ ENV PATH="/app/.venv/bin:$PATH" \
 
 EXPOSE 8000
 
-# Apply database migrations, then start the API.
-CMD ["sh", "-c", "alembic upgrade head && python -m app.main"]
+# Apply database migrations, insert the development data (only with SEED_DEV_DATA=true,
+# once per database), then start the API.
+CMD ["sh", "-c", "alembic upgrade head && python -m app.seed && python -m app.main"]
