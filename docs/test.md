@@ -24,9 +24,12 @@ apps/web/
     ├── components/
     │   ├── loader.test.tsx
     │   ├── space-layout.test.tsx
-    │   └── landing/hud.test.tsx
+    │   └── landing/
+    │       ├── hud.test.tsx
+    │       └── join-buttons.test.tsx
     ├── lib/
-    │   └── format.test.ts
+    │   ├── format.test.ts
+    │   └── local-time.test.ts
     └── features/
         ├── association/
         │   ├── association-api.test.ts
@@ -35,17 +38,24 @@ apps/web/
         │   ├── history-page.test.tsx
         │   ├── reservation-page.test.tsx
         │   └── suppliers-map.test.tsx
-        └── auth/
-            ├── auth-api.test.ts
-            ├── auth-guard.test.ts
-            ├── auth-store.test.ts
-            ├── authorized-request.test.ts
-            ├── login-form.test.tsx
-            ├── login-page.test.tsx
-            ├── login-schema.test.ts
-            ├── me.test.ts
-            ├── register-page.test.tsx
-            └── register-schema.test.ts
+        ├── auth/
+        │   ├── auth-api.test.ts
+        │   ├── auth-guard.test.ts
+        │   ├── auth-store.test.ts
+        │   ├── authorized-request.test.ts
+        │   ├── login-form.test.tsx
+        │   ├── login-page.test.tsx
+        │   ├── login-schema.test.ts
+        │   ├── me.test.ts
+        │   ├── register-page.test.tsx
+        │   └── register-schema.test.ts
+        ├── lots/
+        │   ├── lot-schema.test.ts
+        │   └── lots-api.test.ts
+        └── supplier/
+            ├── publish-lot-page.test.tsx
+            ├── supplier-home.test.tsx
+            └── supplier-loader.test.ts
 ```
 
 - `test/` reproduit l'arborescence de `src/` : le test de `src/a/b.ts` est `test/a/b.test.ts`.
@@ -104,7 +114,11 @@ Le corps d'une `Response` ne se lit qu'une fois : appeler le code testé une seu
 
 ### Données : `test/fixtures/`
 
-`tokens` (réponse de `POST /auth/login`), `supplierRegistration`, `associationRegistration` et `createdRegistration` (requêtes et réponse de `POST /registration-requests`). `association.ts` : les comptes renvoyés par `GET /me` (`associationMe`, `supplierMe`, `adminMe`), des fournisseurs trouvés autour de l'association et des réservations (à venir, collectée), plus `firstPage(data)` pour une réponse paginée. Elles sont typées avec les types du contrat (`satisfies`) : si le contrat change, `check-types` le signale.
+`tokens` (réponse de `POST /auth/login`), `supplierRegistration`, `associationRegistration` et `createdRegistration` (requêtes et réponse de `POST /registration-requests`). `association.ts` : les comptes renvoyés par `GET /me` (`associationMe`, `supplierMe`, `adminMe`), des fournisseurs trouvés autour de l'association et des réservations (à venir, collectée), plus `firstPage(data)` pour une réponse paginée. `lots.ts` : le formulaire de publication rempli (`lotFormValues`), le corps de `POST /lots` qui lui correspond (`lotCreate`), des lots disponible, réservé et expiré, et `NOW`, l'instant auquel les tests de dates figent l'horloge. Elles sont typées avec les types du contrat : si le contrat change, `check-types` le signale.
+
+### Figer l'horloge
+
+Les règles de dates (DLC passée, créneau terminé) dépendent de l'heure. Les tests qui les vérifient figent l'horloge avec `vi.useFakeTimers({ toFake: ["Date"] })` puis `vi.setSystemTime(NOW)`, et la rendent avec `vi.useRealTimers()` après chaque test. Seule la date est simulée : user-event garde ses vraies minuteries.
 
 ## Écrire un test
 
@@ -216,7 +230,8 @@ Formulaire de connexion (TanStack Form) validé par `loginSchema`. Il reçoit un
 | `?role=supplier` | Affiche « Espace fournisseur » |
 | Lien d'inscription | « Créer un compte » mène à `/register` avec le même `role` |
 | Connexion d'une association | Tokens enregistrés, `GET /me`, redirection vers `/association` |
-| Connexion d'un autre compte (fournisseur, admin) | Redirection vers `/` : leur espace n'existe pas encore |
+| Connexion d'un fournisseur | Redirection vers `/supplier` |
+| Connexion d'un admin | Redirection vers `/` : son espace n'existe pas encore |
 | `GET /me` en échec après la connexion | L'utilisateur reste connecté, redirection vers `/` |
 | 401 | « E-mail ou mot de passe incorrect. » (notre texte, pas celui du serveur) |
 | 403 | Message du serveur (demande en attente ou refusée) |
@@ -292,7 +307,8 @@ Appel d'une route réservée aux utilisateurs connectés. Le token d'accès dure
 | --- | ---------------- |
 | `getMe` | `GET /me`, renvoie l'utilisateur connecté |
 | Responsable d'une association | `homePath` vaut `/association` |
-| Fournisseur, admin | `homePath` vaut `/` (pas encore d'espace) |
+| Responsable d'un fournisseur | `homePath` vaut `/supplier` |
+| Admin | `homePath` vaut `/` (pas encore d'espace) |
 
 ### `searchSuppliers`, `listMyReservations` et `getReservation` — `src/features/association/association-api.ts`
 
@@ -369,6 +385,70 @@ Page d'une collecte (`/association/reservations/{id}`), à ouvrir en allant cher
 | Aucune | « Aucune collecte terminée pour l'instant. » |
 | Retour | « Mon espace » mène à `/association` |
 
+### `createLot` et `listMyLots` — `src/features/lots/lots-api.ts`
+
+| Cas | Résultat attendu |
+| --- | ---------------- |
+| `createLot(lot)` | `POST /lots` avec le token et le lot en JSON, renvoie le lot créé |
+| `listMyLots()` | `GET /me/lots` |
+| `listMyLots({ per_page: 100 })` | `GET /me/lots?per_page=100` |
+
+### `lotSchema` — `src/features/lots/lot-schema.ts`
+
+Règles de `LotCreate` dans le contrat et critères de l'US-02. L'horloge est figée au 2 novembre 2026, 10:00 à Lyon.
+
+| Cas | Résultat attendu |
+| --- | ---------------- |
+| Formulaire valide | Corps de `POST /lots` : quantité en nombre, créneau en UTC (14:00 à Lyon → `13:00:00.000Z` en novembre) |
+| Quantité « 3,5 » | `3.5` : la virgule est acceptée |
+| Formulaire vide | Une erreur par champ obligatoire (titre, catégorie, quantité, unité, conservation, DLC, début et fin du créneau) |
+| Valeurs par défaut | Lot divisible, aucun allergène |
+| Titre de plus de 120 caractères | « Le titre doit contenir au plus 120 caractères. » |
+| Quantité `0`, `-2`, `0,0` | « La quantité doit être supérieure à 0. » |
+| Quantité « trente » | « Saisissez un nombre, par exemple 12 ou 3,5. » |
+| Plus de 3 décimales, 10 chiffres avant la virgule | Refusées : l'API garde les quantités en `NUMERIC(12, 3)` |
+| DLC passée | « La date limite de consommation est déjà passée. » ; aujourd'hui est accepté |
+| Fin du créneau égale ou avant le début | « La fin du créneau doit être après son début. » |
+| Fin du créneau après le jour de la DLC | Refusée ; 23:30 le jour de la DLC est accepté |
+| Fin du créneau déjà passée | « La fin du créneau est déjà passée. » |
+
+### Loaders de l'espace fournisseur — `src/features/supplier/supplier-loader.ts`
+
+Même organisation que l'espace association : `routes/supplier/route.tsx` vérifie la session et le fournisseur avant les pages.
+
+| Cas | Résultat attendu |
+| --- | ---------------- |
+| `loadSupplierAccount`, responsable d'un fournisseur | `GET /me`, renvoie le prénom et le fournisseur |
+| `loadSupplierAccount`, compte sans fournisseur | Redirection vers `/` |
+| Session expirée | « Votre session a expiré. Reconnectez-vous. », redirection vers `/login?role=supplier` |
+| `loadSupplierLots` | `GET /me/lots?per_page=100`, renvoie les lots |
+
+### `SupplierHome` — `src/features/supplier/supplier-home.tsx`
+
+Accueil de l'espace fournisseur (`/supplier`).
+
+| Cas | Résultat attendu |
+| --- | ---------------- |
+| En-tête | « Bonjour Marie », nom du fournisseur et ville |
+| « Publier un lot » | Mène à `/supplier/lots/new` |
+| Liste « Mes lots » | Dans l'ordre de l'API (le plus récent d'abord), avec statut, quantité, créneau, DLC et conservation |
+| Lot disponible en partie réservé | « 30 portions · reste 18 portions » |
+| Lot réservé ou expiré | Statut « Réservé » ou « Expiré », sans quantité restante |
+| Aucun lot | « Aucun lot publié pour l'instant. » et un lien « Publier votre premier lot » |
+
+### `PublishLotPage` — `src/features/supplier/publish-lot-page.tsx`
+
+Page `/supplier/lots/new` et son formulaire (`src/features/lots/lot-form.tsx`). Les champs de date se remplissent avec `fireEvent.change` : un sélecteur de date natif ne se tape pas touche par touche.
+
+| Cas | Résultat attendu |
+| --- | ---------------- |
+| Formulaire rempli | `POST /lots` avec `lotCreate`, message « « Hachis parmentier » est publié. », retour à `/supplier` |
+| « Lot divisible » décoché | `divisible: false` envoyé ; la case est cochée par défaut |
+| Formulaire vide | Une erreur sous chaque champ obligatoire, aucune requête |
+| 422 | Liste des champs refusés avec leur libellé (« Fin du créneau : … ») |
+| Serveur injoignable | Message de `NetworkError` |
+| Session expirée | Message de session expirée, redirection vers `/login?role=supplier` |
+
 ### `SpaceLayout` — `src/components/space-layout.tsx`
 
 | Cas | Résultat attendu |
@@ -388,6 +468,17 @@ Page d'une collecte (`/association/reservations/{id}`), à ouvrir en allant cher
 | Date seule (DLC) | « mer. 4 nov. », sans décalage de fuseau |
 | Mois | « Novembre 2026 », à l'heure de Lyon (le 31 octobre à 23:30 UTC est déjà en novembre) |
 | Code de collecte | Deux groupes de trois chiffres (« 482 913 ») |
+
+### Heure de Lyon — `src/lib/local-time.ts`
+
+Les dates tapées dans le formulaire sont lues à l'heure de Lyon, comme elles sont affichées.
+
+| Cas | Résultat attendu |
+| --- | ---------------- |
+| `localToday()` à 23:30 UTC le 8 décembre | `2026-12-09` : il est déjà 00:30 à Lyon |
+| `localDateTimeToIso("2026-12-08T14:00")` | `2026-12-08T13:00:00.000Z` (heure d'hiver) |
+| `localDateTimeToIso("2026-07-01T14:00")` | `2026-07-01T12:00:00.000Z` (heure d'été) |
+| Juste après le passage à l'heure d'été (29 mars 2026, 03:30) | `01:30:00.000Z` : le décalage de l'heure d'été est appliqué |
 
 ### `Hud` — `src/components/landing/hud.tsx`
 
