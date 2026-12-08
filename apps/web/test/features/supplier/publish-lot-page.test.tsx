@@ -30,8 +30,8 @@ function setDate(label: string, value: string) {
 	fireEvent.change(screen.getByLabelText(label), { target: { value } });
 }
 
-/** Fills the form with the values of `lotCreate`. */
-async function fillForm() {
+/** Fills the first step with the values of `lotCreate`. */
+async function fillFood() {
 	await userEvent.type(
 		await screen.findByLabelText("Titre"),
 		"Hachis parmentier",
@@ -45,6 +45,17 @@ async function fillForm() {
 	await userEvent.click(screen.getByRole("radio", { name: "Réfrigéré" }));
 	await userEvent.click(screen.getByRole("checkbox", { name: "Lait" }));
 	await userEvent.click(screen.getByRole("checkbox", { name: "Gluten" }));
+}
+
+function next() {
+	return userEvent.click(screen.getByRole("button", { name: "Suivant" }));
+}
+
+/** Fills both steps with the values of `lotCreate`. */
+async function fillForm() {
+	await fillFood();
+	await next();
+	await screen.findByRole("heading", { name: "La collecte" });
 	setDate("Date limite de consommation", "2026-11-04");
 	setDate("Début du créneau", "2026-11-03T14:00");
 	setDate("Fin du créneau", "2026-11-03T16:00");
@@ -76,10 +87,15 @@ describe("PublishLotPage", () => {
 		const fetchMock = mockFetch(jsonResponse(201, availableLot));
 		renderPage();
 
-		await fillForm();
+		await fillFood();
 		const divisible = screen.getByRole("checkbox", { name: "Lot divisible" });
 		expect(divisible).toBeChecked();
 		await userEvent.click(divisible);
+		await next();
+		await screen.findByRole("heading", { name: "La collecte" });
+		setDate("Date limite de consommation", "2026-11-04");
+		setDate("Début du créneau", "2026-11-03T14:00");
+		setDate("Fin du créneau", "2026-11-03T16:00");
 		await submit();
 
 		await waitFor(() =>
@@ -87,12 +103,11 @@ describe("PublishLotPage", () => {
 		);
 	});
 
-	it("shows what is missing without sending anything", async () => {
-		const fetchMock = mockFetch(jsonResponse(201, availableLot));
+	it("stays on the food step until it is complete", async () => {
 		renderPage();
 
 		await screen.findByLabelText("Titre");
-		await submit();
+		await next();
 
 		expect(
 			await screen.findByText("Le titre doit contenir au moins 3 caractères."),
@@ -103,14 +118,50 @@ describe("PublishLotPage", () => {
 		expect(
 			screen.getByText("Choisissez le mode de conservation."),
 		).toBeInTheDocument();
+		expect(screen.getByRole("listitem", { current: "step" })).toHaveTextContent(
+			"Les denrées",
+		);
 		expect(
-			screen.getByText("Indiquez la date limite de consommation."),
+			screen.queryByLabelText("Date limite de consommation"),
+		).not.toBeInTheDocument();
+	});
+
+	it("shows what is missing in the pickup without sending anything", async () => {
+		const fetchMock = mockFetch(jsonResponse(201, availableLot));
+		renderPage();
+
+		await fillFood();
+		await next();
+		await screen.findByRole("heading", { name: "La collecte" });
+		// The pickup starts without errors: they show when the supplier tries to publish.
+		expect(
+			screen.queryByText("Indiquez le début du créneau."),
+		).not.toBeInTheDocument();
+		await submit();
+
+		expect(
+			await screen.findByText("Indiquez la date limite de consommation."),
 		).toBeInTheDocument();
 		expect(
 			screen.getByText("Indiquez le début du créneau."),
 		).toBeInTheDocument();
 		expect(screen.getByText("Indiquez la fin du créneau.")).toBeInTheDocument();
 		expect(fetchMock).not.toHaveBeenCalled();
+	});
+
+	it("goes back to the food step with what was typed", async () => {
+		renderPage();
+
+		await fillFood();
+		await next();
+		await userEvent.click(
+			await screen.findByRole("button", { name: "Les denrées" }),
+		);
+
+		expect(await screen.findByLabelText("Titre")).toHaveValue(
+			"Hachis parmentier",
+		);
+		expect(screen.getByRole("radio", { name: "Réfrigéré" })).toBeChecked();
 	});
 
 	it("lists the fields the API refused (422)", async () => {

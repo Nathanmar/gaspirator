@@ -94,27 +94,40 @@ function filled(...fields: (keyof LotFormValues)[]) {
 		});
 }
 
+// First step of the form: what is given.
+const foodShape = {
+	title: z
+		.string()
+		.trim()
+		.min(3, "Le titre doit contenir au moins 3 caractères.")
+		.max(120, "Le titre doit contenir au plus 120 caractères."),
+	category: z.enum(LOT_CATEGORIES, "Choisissez une catégorie."),
+	quantity,
+	unit: z.enum(QUANTITY_UNITS, "Choisissez une unité."),
+	divisible: z.boolean(),
+	allergens: z.array(z.enum(ALLERGENS)),
+	storage: z.enum(STORAGES, "Choisissez le mode de conservation."),
+};
+
+/** Validation of the first step alone, checked before going on to the pickup. */
+export const foodSchema = z.object({
+	...foodShape,
+	use_by_date: z.string(),
+	pickup_start: z.string(),
+	pickup_end: z.string(),
+});
+
 /**
  * Publish form validation (rules of `LotCreate` in the API contract). Its output is the body of
  * `POST /lots`, with the pickup window in UTC.
  */
 export const lotSchema = z
 	.object({
-		title: z
-			.string()
-			.trim()
-			.min(3, "Le titre doit contenir au moins 3 caractères.")
-			.max(120, "Le titre doit contenir au plus 120 caractères."),
-		category: z.enum(LOT_CATEGORIES, "Choisissez une catégorie."),
-		quantity,
-		unit: z.enum(QUANTITY_UNITS, "Choisissez une unité."),
-		divisible: z.boolean(),
+		...foodShape,
 		use_by_date: required("Indiquez la date limite de consommation.").refine(
 			(date) => date >= localToday(),
 			"La date limite de consommation est déjà passée.",
 		),
-		allergens: z.array(z.enum(ALLERGENS)),
-		storage: z.enum(STORAGES, "Choisissez le mode de conservation."),
 		pickup_start: required("Indiquez le début du créneau."),
 		pickup_end: required("Indiquez la fin du créneau."),
 	})
