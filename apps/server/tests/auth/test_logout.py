@@ -1,15 +1,11 @@
-"""POST /auth/logout: 204 and 401 (format `Error`). Requires the Bearer access token."""
-
-from datetime import UTC, datetime, timedelta
+"""POST /auth/logout: 204 (its 401 cases: tests/test_auth_required.py, tests/auth/test_me.py)."""
 
 import httpx2
-import jwt
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.auth import ALGORITHM, hash_refresh_token
-from app.models import RefreshToken, User
-from app.settings import get_settings
+from app.auth import hash_refresh_token
+from app.models import RefreshToken
 from tests.prism import assert_contract
 
 LOGOUT_PATH = "/auth/logout"
@@ -18,13 +14,6 @@ REFRESH_PATH = "/auth/refresh"
 
 def _bearer(token: str) -> dict:
     return {"Authorization": f"Bearer {token}"}
-
-
-def _assert_unauthorized(response) -> None:
-    assert response.status_code == 401
-    data = response.json()
-    assert data["code"] == "unauthorized"
-    assert isinstance(data["message"], str) and data["message"]
 
 
 def _stored(db: Session, refresh_token: str) -> RefreshToken:
@@ -117,90 +106,3 @@ def test_logout_keeps_other_sessions_of_the_user(api: httpx2.Client, tokens: dic
     )
 
     assert _stored(db, other_device["refresh_token"]).revoked_at is None
-
-
-# ----- 401 -----
-
-
-def test_logout_without_access_token(api: httpx2.Client, tokens: dict, db: Session):
-    response = api.post(LOGOUT_PATH, json={"refresh_token": tokens["refresh_token"]})
-
-    assert_contract(response, invalid_request=True)
-    _assert_unauthorized(response)
-    assert response.headers["WWW-Authenticate"] == "Bearer"
-    assert _stored(db, tokens["refresh_token"]).revoked_at is None
-
-
-def test_logout_without_access_token_and_body(api: httpx2.Client):
-    """Authentication is checked before the body."""
-    response = api.post(LOGOUT_PATH, json={})
-
-    assert_contract(response, invalid_request=True)
-    _assert_unauthorized(response)
-
-
-def test_logout_invalid_access_token(api: httpx2.Client, tokens: dict):
-    response = api.post(
-        LOGOUT_PATH,
-        json={"refresh_token": tokens["refresh_token"]},
-        headers=_bearer("not-a-jwt"),
-    )
-
-    assert_contract(response)
-    _assert_unauthorized(response)
-
-
-def test_logout_with_refresh_token_as_bearer(api: httpx2.Client, tokens: dict):
-    response = api.post(
-        LOGOUT_PATH,
-        json={"refresh_token": tokens["refresh_token"]},
-        headers=_bearer(tokens["refresh_token"]),
-    )
-
-    assert_contract(response)
-    _assert_unauthorized(response)
-
-
-def test_logout_expired_access_token(api: httpx2.Client, tokens: dict, db: Session):
-    user = db.scalar(select(User))
-    past = datetime.now(UTC) - timedelta(hours=1)
-    expired = jwt.encode(
-        {"sub": str(user.id), "role": "manager", "type": "access", "iat": past, "exp": past},
-        get_settings().secret_key,
-        algorithm=ALGORITHM,
-    )
-
-    response = api.post(
-        LOGOUT_PATH, json={"refresh_token": tokens["refresh_token"]}, headers=_bearer(expired)
-    )
-
-    assert_contract(response)
-    _assert_unauthorized(response)
-
-
-def test_logout_access_token_signed_with_another_key(api: httpx2.Client, tokens: dict, db: Session):
-    user = db.scalar(select(User))
-    forged = jwt.encode(
-        {"sub": str(user.id), "role": "admin", "type": "access"}, "not-the-secret", ALGORITHM
-    )
-
-    response = api.post(
-        LOGOUT_PATH, json={"refresh_token": tokens["refresh_token"]}, headers=_bearer(forged)
-    )
-
-    assert_contract(response)
-    _assert_unauthorized(response)
-
-
-def test_logout_deleted_user(api: httpx2.Client, tokens: dict, db: Session):
-    db.delete(db.scalar(select(User)))
-    db.commit()
-
-    response = api.post(
-        LOGOUT_PATH,
-        json={"refresh_token": tokens["refresh_token"]},
-        headers=_bearer(tokens["access_token"]),
-    )
-
-    assert_contract(response)
-    _assert_unauthorized(response)

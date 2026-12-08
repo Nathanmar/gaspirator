@@ -4,13 +4,13 @@ from datetime import UTC, datetime, timedelta
 
 import httpx2
 import pytest
-from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.auth import decode_access_token, hash_refresh_token
 from app.models import RefreshToken
-from tests.prism import API_PREFIX, assert_contract
+from tests.concurrency import send_together
+from tests.prism import assert_contract
 
 REFRESH_PATH = "/auth/refresh"
 
@@ -60,16 +60,6 @@ def test_refresh_rotates_the_token(api: httpx2.Client, tokens: dict, db: Session
 
 
 # ----- 400 -----
-
-
-@pytest.mark.parametrize("body", ["{", '{"refresh_token": "abc",}', "not json"])
-def test_refresh_malformed_json(client: TestClient, body: str):
-    """Sent in-process: Prism never answers a malformed JSON body."""
-    response = client.post(
-        API_PREFIX + REFRESH_PATH, content=body, headers={"Content-Type": "application/json"}
-    )
-
-    _assert_error(response, 400, "bad_request")
 
 
 @pytest.mark.parametrize(
@@ -130,3 +120,15 @@ def test_refresh_reuse_revokes_the_session(api: httpx2.Client, tokens: dict):
 
     assert_contract(response)
     _assert_error(response, 401, "unauthorized")
+
+
+def test_simultaneous_refreshes_issue_one_session(api: httpx2.Client, prism_url: str, tokens: dict):
+    """The same refresh token sent several times at once (two tabs, or a thief): only one
+    exchange succeeds, so a token never forks into two live sessions."""
+    body = {"json": {"refresh_token": tokens["refresh_token"]}}
+
+    responses = send_together(prism_url, [("POST", REFRESH_PATH, body)] * 5)
+
+    for response in responses:
+        assert_contract(response)
+    assert sorted(response.status_code for response in responses) == [200] + [401] * 4

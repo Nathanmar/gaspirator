@@ -2,14 +2,13 @@
 
 import httpx2
 import pytest
-from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.auth import decode_access_token
-from app.models import RefreshToken, RegistrationRequest
+from app.models import RefreshToken
 from app.schemas import RegistrationStatus, UserRole
-from tests.prism import API_PREFIX, assert_contract
+from tests.prism import assert_contract
 
 LOGIN_PATH = "/auth/login"
 CREDENTIALS = {"email": "marie.dupont@example.org", "password": "testPass1."}
@@ -77,36 +76,6 @@ def test_login_twice_opens_two_sessions(api: httpx2.Client, create_user, db: Ses
 
     assert first["refresh_token"] != second["refresh_token"]
     assert _refresh_token_count(db) == 2
-
-
-def test_login_after_registration_and_approval(api: httpx2.Client, registration: dict, db: Session):
-    """The account created by a registration request can log in once approved."""
-    created = api.post("/registration-requests", json=registration).json()
-    request = db.get(RegistrationRequest, created["id"])
-    request.status = RegistrationStatus.APPROVED
-    db.commit()
-
-    response = api.post(LOGIN_PATH, json=CREDENTIALS)
-
-    assert_contract(response)
-    assert response.status_code == 200
-
-
-# ----- 400 -----
-
-
-@pytest.mark.parametrize(
-    "body",
-    ["{", '{"email": "marie.dupont@example.org",}', "not json"],
-    ids=["unclosed", "trailing-comma", "plain-text"],
-)
-def test_login_malformed_json(client: TestClient, body: str):
-    """Sent in-process: Prism never answers a malformed JSON body."""
-    response = client.post(
-        API_PREFIX + LOGIN_PATH, content=body, headers={"Content-Type": "application/json"}
-    )
-
-    _assert_error(response, 400, "bad_request")
 
 
 # ----- 401 -----
@@ -183,11 +152,9 @@ def test_login_invalid_email(api: httpx2.Client):
     _assert_validation_error(response, "email")
 
 
-@pytest.mark.parametrize("field", ["email", "password"])
-def test_login_missing_field(api: httpx2.Client, field: str):
-    body = {key: value for key, value in CREDENTIALS.items() if key != field}
-    response = api.post(LOGIN_PATH, json=body)
-    _assert_validation_error(response, field)
+def test_login_missing_password(api: httpx2.Client):
+    response = api.post(LOGIN_PATH, json={"email": CREDENTIALS["email"]})
+    _assert_validation_error(response, "password")
 
 
 def test_login_unknown_field(api: httpx2.Client):

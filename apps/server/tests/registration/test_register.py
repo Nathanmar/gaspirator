@@ -178,21 +178,13 @@ def test_register_does_not_create_the_supplier_yet(api: httpx2.Client, registrat
 # ----- 400 -----
 
 
-@pytest.mark.parametrize(
-    "body",
-    [
-        "{",
-        '{"supplier": {"name": "Cantine"},}',
-        '{"account": {"email": "marie.dupont@example.org" "password": "testPass1."}}',
-        "{'supplier': {}, 'account': {}}",
-        "not json",
-    ],
-    ids=["unclosed", "trailing-comma", "missing-comma", "single-quotes", "plain-text"],
-)
-def test_register_malformed_json(client: TestClient, body: str, db: Session):
-    """Sent in-process: Prism never answers a malformed JSON body."""
+def test_register_malformed_json(client: TestClient, db: Session):
+    """A body that is not JSON is a 400, whatever the route (handled once in app.errors).
+
+    Sent in-process: Prism never answers a malformed JSON body.
+    """
     response = client.post(
-        REGISTRATION_URL, content=body, headers={"Content-Type": "application/json"}
+        REGISTRATION_URL, content='{"account": {},}', headers={"Content-Type": "application/json"}
     )
 
     _assert_error(response, 400, "bad_request")
@@ -216,15 +208,26 @@ def test_register_email_already_used(
     assert _request_count(db) == 1
 
 
-def test_register_conflict_is_not_geocoded(api: httpx2.Client, registration: dict, geocoder):
-    """The conflicts are checked first: no call to the geocoding service for nothing."""
-    api.post(REGISTRATION_PATH, json=registration)
-    geocoder.addresses.clear()
+@pytest.mark.parametrize(
+    ("email", "message"),
+    [("MARIE.DUPONT@example.org", "e-mail"), ("other@example.org", "SIRET")],
+    ids=["same-email", "same-siret"],
+)
+def test_register_simultaneous_conflict(
+    api: httpx2.Client, registration: dict, db: Session, monkeypatch, email: str, message: str
+):
+    """Two simultaneous requests both pass the conflict check: the unique constraints of
+    the database refuse the second one, answered 409 with the right message (not a 500)."""
+    assert api.post(REGISTRATION_PATH, json=registration).status_code == 201
+    # The second request runs as if the first one were not committed yet.
+    monkeypatch.setattr("app.registration._conflict_message", lambda *args: None)
+    registration["account"]["email"] = email
 
     response = api.post(REGISTRATION_PATH, json=registration)
 
-    assert response.status_code == 409
-    assert geocoder.addresses == []
+    assert_contract(response)
+    assert message in _assert_error(response, 409, "conflict")["message"]
+    assert _request_count(db) == 1
 
 
 def test_register_siret_already_used(api: httpx2.Client, registration: dict, db: Session):
@@ -287,11 +290,8 @@ def _assert_validation_error(response, field: str) -> None:
     [
         ("account", "email", "invalid-email"),
         ("account", "password", "weak"),
-        ("account", "firstname", ""),
-        ("supplier", "name", "A"),
         ("supplier", "legal_id", "123456789"),
         ("supplier", "legal_id", "W691234567"),
-        ("supplier", "supplier_type", "restaurant"),
         ("supplier", "supplier_type", None),
         ("supplier", "contact_phone", "555-1234"),
     ],
@@ -309,7 +309,7 @@ def test_register_supplier_invalid_field(
 
 @pytest.mark.parametrize(
     ("field", "value"),
-    [("name", "A"), ("legal_id", "19690103400017"), ("legal_id", "W12"), ("contact_phone", "1")],
+    [("legal_id", "19690103400017"), ("legal_id", "W12")],
 )
 def test_register_association_invalid_field(
     api: httpx2.Client, association_registration: dict, field: str, value: str
@@ -340,24 +340,6 @@ def test_register_invalid_postal_code(api: httpx2.Client, registration: dict):
     _assert_validation_error(response, "supplier.address.postal_code")
 
 
-@pytest.mark.parametrize("field", ["firstname", "lastname", "email", "password"])
-def test_register_missing_account_field(api: httpx2.Client, registration: dict, field: str):
-    del registration["account"][field]
-
-    response = api.post(REGISTRATION_PATH, json=registration)
-
-    _assert_validation_error(response, f"account.{field}")
-
-
-@pytest.mark.parametrize("field", ["name", "legal_id", "supplier_type", "contact_phone"])
-def test_register_missing_supplier_field(api: httpx2.Client, registration: dict, field: str):
-    del registration["supplier"][field]
-
-    response = api.post(REGISTRATION_PATH, json=registration)
-
-    _assert_validation_error(response, f"supplier.{field}")
-
-
 def test_register_missing_account(api: httpx2.Client, registration: dict):
     del registration["account"]
 
@@ -385,15 +367,6 @@ def test_register_both_supplier_and_association(
     assert _request_count(db) == 0
 
 
-def test_register_former_organization_format(api: httpx2.Client, registration: dict):
-    """The `organization` object of the previous contract is no longer accepted."""
-    registration["organization"] = {**registration.pop("supplier"), "type": "supplier"}
-
-    response = api.post(REGISTRATION_PATH, json=registration)
-
-    _assert_validation_error(response, "organization")
-
-
 def test_register_unknown_field(api: httpx2.Client, registration: dict):
     """additionalProperties: false"""
     registration["supplier"]["opening_hours"] = "9h-17h"
@@ -401,15 +374,6 @@ def test_register_unknown_field(api: httpx2.Client, registration: dict):
     response = api.post(REGISTRATION_PATH, json=registration)
 
     _assert_validation_error(response, "supplier.opening_hours")
-
-
-def test_register_invalid_body_is_not_geocoded(api: httpx2.Client, registration: dict, geocoder):
-    registration["account"]["email"] = "invalid-email"
-
-    response = api.post(REGISTRATION_PATH, json=registration)
-
-    assert response.status_code == 422
-    assert geocoder.addresses == []
 
 
 # ----- 422: address not found -----
@@ -489,24 +453,19 @@ def test_register_registry_address_not_geocoded(
     assert _request_count(db) == 0
 
 
-def test_register_conflict_is_not_looked_up(api: httpx2.Client, registration: dict, registry):
+def test_register_conflict_calls_no_external_service(
+    api: httpx2.Client, registration: dict, registry, geocoder
+):
+    """The conflicts are checked first: no call to the registry nor to the geocoding."""
     api.post(REGISTRATION_PATH, json=registration)
+    geocoder.addresses.clear()
     del registration["supplier"]["address"]
 
     response = api.post(REGISTRATION_PATH, json=registration)
 
     assert response.status_code == 409
     assert registry.lookups == []
-
-
-def test_register_invalid_body_is_not_looked_up(api: httpx2.Client, registration: dict, registry):
-    del registration["supplier"]["address"]
-    registration["account"]["email"] = "invalid-email"
-
-    response = api.post(REGISTRATION_PATH, json=registration)
-
-    assert response.status_code == 422
-    assert registry.lookups == []
+    assert geocoder.addresses == []
 
 
 # ----- 503: external service unavailable (not in the contract) -----

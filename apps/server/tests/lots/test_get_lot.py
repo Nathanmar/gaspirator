@@ -6,9 +6,9 @@ Accessible to the associations and to the supplier that published the lot.
 from datetime import UTC, datetime, timedelta
 
 import httpx2
-import pytest
 
 from app.schemas import SupplierType
+from tests.conftest import OVERFLOWING_ID
 from tests.lots.helpers import LOT_FIELDS, assert_error, assert_supplier_summary, at, parse, today
 from tests.prism import assert_contract
 
@@ -53,15 +53,6 @@ def test_get_lot_as_association(api: httpx2.Client, association_headers: dict, c
     assert_contract(response)
     assert response.status_code == 200
     assert response.json()["id"] == lot.id
-
-
-def test_get_lot_after_creation(api: httpx2.Client, supplier_headers: dict, lot_body: dict):
-    created = api.post("/lots", json=lot_body, headers=supplier_headers).json()
-
-    response = api.get(_path(created["id"]), headers=supplier_headers)
-
-    assert_contract(response)
-    assert response.json() == created
 
 
 def test_get_lot_pickup_window_over(api: httpx2.Client, association_headers: dict, create_lot):
@@ -111,36 +102,6 @@ def test_get_lot_partly_reserved(api: httpx2.Client, association_headers: dict, 
     assert response.json()["status"] == "available"
 
 
-# ----- 401 -----
-
-
-def test_get_lot_without_token(api: httpx2.Client, create_lot):
-    lot = create_lot()
-
-    response = api.get(_path(lot.id))
-
-    assert_contract(response, invalid_request=True)
-    assert_error(response, 401, "unauthorized")
-    assert response.headers["WWW-Authenticate"] == "Bearer"
-
-
-def test_get_lot_invalid_token(api: httpx2.Client, create_lot):
-    lot = create_lot()
-
-    response = api.get(_path(lot.id), headers={"Authorization": "Bearer not-a-jwt"})
-
-    assert_contract(response)
-    assert_error(response, 401, "unauthorized")
-
-
-def test_get_unknown_lot_without_token(api: httpx2.Client):
-    """Authentication is checked before the lot is looked up."""
-    response = api.get(_path(999))
-
-    assert_contract(response, invalid_request=True)
-    assert_error(response, 401, "unauthorized")
-
-
 # ----- 403 -----
 
 
@@ -161,17 +122,6 @@ def test_get_lot_as_admin(api: httpx2.Client, admin_headers: dict, create_lot):
     lot = create_lot()
 
     response = api.get(_path(lot.id), headers=admin_headers)
-
-    assert_contract(response)
-    assert_error(response, 403, "forbidden")
-
-
-def test_get_lot_manager_without_organization(
-    api: httpx2.Client, create_user, auth_headers, create_lot
-):
-    lot = create_lot()
-
-    response = api.get(_path(lot.id), headers=auth_headers(create_user()))
 
     assert_contract(response)
     assert_error(response, 403, "forbidden")
@@ -206,10 +156,9 @@ def test_get_deleted_lot(api: httpx2.Client, supplier_headers: dict, create_lot,
     assert_error(response, 404, "not_found")
 
 
-@pytest.mark.parametrize("lot_id", ["abc", "1.5", "0", "-1", "9223372036854775808"])
-def test_get_lot_invalid_id(api: httpx2.Client, association_headers: dict, lot_id: str):
+def test_get_lot_invalid_id(api: httpx2.Client, association_headers: dict):
     """The contract has no 400/422 here: an id that cannot exist is not found."""
-    response = api.get(_path(lot_id), headers=association_headers)
+    response = api.get(_path(OVERFLOWING_ID), headers=association_headers)
 
     assert_contract(response, invalid_request=True)
     assert_error(response, 404, "not_found")

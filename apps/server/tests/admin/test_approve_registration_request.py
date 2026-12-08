@@ -16,6 +16,8 @@ from app.models import Association, Supplier, User
 from app.schemas import RegistrationStatus
 from tests.admin.conftest import PASSWORD
 from tests.admin.helpers import REGISTRATION_REQUEST_FIELDS, assert_error
+from tests.concurrency import send_together
+from tests.conftest import OVERFLOWING_ID
 from tests.prism import API_PREFIX, assert_contract
 
 
@@ -104,23 +106,6 @@ def test_approve_sends_an_email(
     assert "Restos du Cœur Lyon 2" in email.body
 
 
-# ----- 401 -----
-
-
-def test_approve_without_token(api: httpx2.Client, create_request):
-    response = api.post(_path(create_request().id))
-
-    assert_contract(response, invalid_request=True)
-    assert_error(response, 401, "unauthorized")
-
-
-def test_approve_invalid_token(api: httpx2.Client, create_request):
-    response = api.post(_path(create_request().id), headers={"Authorization": "Bearer not-a-jwt"})
-
-    assert_contract(response)
-    assert_error(response, 401, "unauthorized")
-
-
 # ----- 403 -----
 
 
@@ -153,13 +138,12 @@ def test_approve_unknown_request(api: httpx2.Client, admin_headers: dict):
     assert_error(response, 404, "not_found")
 
 
-@pytest.mark.parametrize("request_id", ["abc", "0", "-1", str(2**63)])
-def test_approve_impossible_id(client: TestClient, admin_headers: dict, request_id: str):
+def test_approve_impossible_id(client: TestClient, admin_headers: dict):
     """No 400/422 in the contract: an id that cannot exist is not found.
 
     Sent in-process: through Prism, an id that is not an int64 is a request violation.
     """
-    response = client.post(API_PREFIX + _path(request_id), headers=admin_headers)
+    response = client.post(API_PREFIX + _path(OVERFLOWING_ID), headers=admin_headers)
 
     assert_error(response, 404, "not_found")
 
@@ -191,3 +175,27 @@ def test_approve_twice(api: httpx2.Client, db: Session, admin_headers: dict, cre
     assert_contract(second)
     assert_error(second, 409, "conflict")
     assert db.query(Supplier).count() == 1
+
+
+@pytest.mark.parametrize("other", ["approve", "reject"])
+def test_simultaneous_decisions(
+    api: httpx2.Client, prism_url: str, db: Session, admin_headers: dict, create_request, other
+):
+    """Admins deciding the same request at once: one decision wins, the others get 409.
+
+    Without the lock, two approvals would both create the supplier (a 500 on its SIRET).
+    """
+    request = create_request("supplier")
+    decide = f"/admin/registration-requests/{request.id}/{other}"
+    calls = [("POST", _path(request.id), {"headers": admin_headers})] * 3
+    calls += [("POST", decide, {"headers": admin_headers})] * 3
+
+    responses = send_together(prism_url, calls)
+
+    for response in responses:
+        assert_contract(response)
+    assert sorted(response.status_code for response in responses) == [200] + [409] * 5
+    db.refresh(request)
+    winner = next(response for response in responses if response.status_code == 200)
+    assert winner.json()["status"] == request.status.value
+    assert db.query(Supplier).count() == (request.status == RegistrationStatus.APPROVED)

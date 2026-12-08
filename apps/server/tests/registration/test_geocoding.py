@@ -83,10 +83,10 @@ def test_geocode_match_at_min_score(stub):
     assert GeoplateformeGeocoder(url).geocode(ADDRESS) is not None
 
 
-@pytest.mark.parametrize("status", [400, 500, 503])
-def test_geocode_service_error(stub, status: int):
+def test_geocode_service_error(stub):
+    """Any HTTP error status (4xx, 5xx) is the same `OSError` for urllib."""
     state, url = stub
-    state.status = status
+    state.status = 503
 
     with pytest.raises(GeocodingUnavailable):
         GeoplateformeGeocoder(url).geocode(ADDRESS)
