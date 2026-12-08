@@ -27,11 +27,6 @@ export function SpaceLayout({ children }: { children: ReactNode }) {
 		// A page marked `data-fit-screen` gets exactly the screen height and, with the header, the
 		// left half of it on large screens: the page fills the right half itself.
 		<div className="group/space landing relative isolate flex min-h-svh flex-col bg-ink font-display text-cream lg:has-[[data-fit-screen]]:h-svh">
-			<div
-				aria-hidden="true"
-				className="landing-glow pointer-events-none fixed inset-0 -z-10"
-			/>
-
 			<header className="flex items-center justify-between gap-4 px-5 py-4 md:px-10 md:py-6 lg:group-has-[[data-fit-screen]]/space:w-1/2 xl:group-has-[[data-fit-screen]]/space:px-16">
 				<Link
 					to="/"
@@ -95,8 +90,6 @@ export function SpaceLayout({ children }: { children: ReactNode }) {
 			<main className="flex w-full flex-1 flex-col px-5 pt-4 pb-16 md:px-10 md:pt-8 lg:has-[[data-fit-screen]]:min-h-0 lg:has-[[data-fit-screen]]:w-1/2 lg:has-[[data-fit-screen]]:pb-8 xl:has-[[data-fit-screen]]:px-16">
 				{children}
 			</main>
-
-			<div aria-hidden="true" className="grain" />
 		</div>
 	);
 }
