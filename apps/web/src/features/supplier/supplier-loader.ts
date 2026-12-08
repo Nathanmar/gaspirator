@@ -1,9 +1,12 @@
 import { redirect } from "@tanstack/react-router";
 
+import type { Reservation } from "@/features/association/association-api";
 import type { Supplier } from "@/features/auth/auth-api";
 import { getMe } from "@/features/auth/me";
-import { type Lot, listMyLots } from "@/features/lots/lots-api";
+import { getLot, type Lot, listMyLots } from "@/features/lots/lots-api";
 import { withSession } from "@/features/space/with-session";
+
+import { listLotReservations } from "./supplier-api";
 
 type SupplierAccount = {
 	firstname: string;
@@ -25,4 +28,16 @@ export function loadSupplierLots(): Promise<Lot[]> {
 		"supplier",
 		async () => (await listMyLots({ per_page: 100 })).data,
 	);
+}
+
+export function loadSupplierLot(
+	id: number,
+): Promise<{ lot: Lot; reservations: Reservation[] }> {
+	return withSession("supplier", async () => {
+		const [lot, reservations] = await Promise.all([
+			getLot(id),
+			listLotReservations(id),
+		]);
+		return { lot, reservations: reservations.data };
+	});
 }

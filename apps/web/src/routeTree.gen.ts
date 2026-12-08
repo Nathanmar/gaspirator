@@ -26,6 +26,7 @@ import { Route as AdminOrganizationsIndexRouteImport } from './routes/admin/orga
 import { Route as AdminOrganizationsOrganizationIdRouteImport } from './routes/admin/organizations.$organizationId'
 import { Route as AssociationReservationsReservationIdRouteImport } from './routes/association/reservations.$reservationId'
 import { Route as AssociationSuppliersSupplierIdRouteImport } from './routes/association/suppliers.$supplierId'
+import { Route as SupplierLotsLotIdRouteImport } from './routes/supplier/lots.$lotId'
 import { Route as SupplierLotsNewRouteImport } from './routes/supplier/lots.new'
 
 const IndexRoute = IndexRouteImport.update({
@@ -117,6 +118,11 @@ const AssociationSuppliersSupplierIdRoute =
     path: '/suppliers/$supplierId',
     getParentRoute: () => AssociationRouteRoute,
   } as any)
+const SupplierLotsLotIdRoute = SupplierLotsLotIdRouteImport.update({
+  id: '/lots/$lotId',
+  path: '/lots/$lotId',
+  getParentRoute: () => SupplierRouteRoute,
+} as any)
 const SupplierLotsNewRoute = SupplierLotsNewRouteImport.update({
   id: '/lots/new',
   path: '/lots/new',
@@ -140,6 +146,7 @@ export interface FileRoutesByFullPath {
   '/admin/organizations/$organizationId': typeof AdminOrganizationsOrganizationIdRoute
   '/association/reservations/$reservationId': typeof AssociationReservationsReservationIdRoute
   '/association/suppliers/$supplierId': typeof AssociationSuppliersSupplierIdRoute
+  '/supplier/lots/$lotId': typeof SupplierLotsLotIdRoute
   '/supplier/lots/new': typeof SupplierLotsNewRoute
   '/admin/organizations/': typeof AdminOrganizationsIndexRoute
 }
@@ -157,6 +164,7 @@ export interface FileRoutesByTo {
   '/admin/organizations/$organizationId': typeof AdminOrganizationsOrganizationIdRoute
   '/association/reservations/$reservationId': typeof AssociationReservationsReservationIdRoute
   '/association/suppliers/$supplierId': typeof AssociationSuppliersSupplierIdRoute
+  '/supplier/lots/$lotId': typeof SupplierLotsLotIdRoute
   '/supplier/lots/new': typeof SupplierLotsNewRoute
   '/admin/organizations': typeof AdminOrganizationsIndexRoute
 }
@@ -178,6 +186,7 @@ export interface FileRoutesById {
   '/admin/organizations/$organizationId': typeof AdminOrganizationsOrganizationIdRoute
   '/association/reservations/$reservationId': typeof AssociationReservationsReservationIdRoute
   '/association/suppliers/$supplierId': typeof AssociationSuppliersSupplierIdRoute
+  '/supplier/lots/$lotId': typeof SupplierLotsLotIdRoute
   '/supplier/lots/new': typeof SupplierLotsNewRoute
   '/admin/organizations/': typeof AdminOrganizationsIndexRoute
 }
@@ -200,6 +209,7 @@ export interface FileRouteTypes {
     | '/admin/organizations/$organizationId'
     | '/association/reservations/$reservationId'
     | '/association/suppliers/$supplierId'
+    | '/supplier/lots/$lotId'
     | '/supplier/lots/new'
     | '/admin/organizations/'
   fileRoutesByTo: FileRoutesByTo
@@ -217,6 +227,7 @@ export interface FileRouteTypes {
     | '/admin/organizations/$organizationId'
     | '/association/reservations/$reservationId'
     | '/association/suppliers/$supplierId'
+    | '/supplier/lots/$lotId'
     | '/supplier/lots/new'
     | '/admin/organizations'
   id:
@@ -237,6 +248,7 @@ export interface FileRouteTypes {
     | '/admin/organizations/$organizationId'
     | '/association/reservations/$reservationId'
     | '/association/suppliers/$supplierId'
+    | '/supplier/lots/$lotId'
     | '/supplier/lots/new'
     | '/admin/organizations/'
   fileRoutesById: FileRoutesById
@@ -371,6 +383,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AssociationSuppliersSupplierIdRouteImport
       parentRoute: typeof AssociationRouteRoute
     }
+    '/supplier/lots/$lotId': {
+      id: '/supplier/lots/$lotId'
+      path: '/lots/$lotId'
+      fullPath: '/supplier/lots/$lotId'
+      preLoaderRoute: typeof SupplierLotsLotIdRouteImport
+      parentRoute: typeof SupplierRouteRoute
+    }
     '/supplier/lots/new': {
       id: '/supplier/lots/new'
       path: '/lots/new'
@@ -423,11 +442,13 @@ const AssociationRouteRouteWithChildren =
 
 interface SupplierRouteRouteChildren {
   SupplierIndexRoute: typeof SupplierIndexRoute
+  SupplierLotsLotIdRoute: typeof SupplierLotsLotIdRoute
   SupplierLotsNewRoute: typeof SupplierLotsNewRoute
 }
 
 const SupplierRouteRouteChildren: SupplierRouteRouteChildren = {
   SupplierIndexRoute: SupplierIndexRoute,
+  SupplierLotsLotIdRoute: SupplierLotsLotIdRoute,
   SupplierLotsNewRoute: SupplierLotsNewRoute,
 }
 

@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { ArrowRight } from "lucide-react";
 
 import { ArrowBadge, primaryButtonClass } from "@/components/form-controls";
 import { LotCard, lotBadgeClass } from "@/features/lots/lot-card";
@@ -7,6 +8,7 @@ import {
 	EmptyState,
 	eyebrowClass,
 	pageTitleClass,
+	pillLinkClass,
 } from "@/features/space/space-ui";
 import { formatDate, formatQuantity } from "@/lib/format";
 import { LOT_STATUS_LABELS } from "@/lib/labels";
@@ -113,6 +115,18 @@ function SupplierLotCard({ lot }: { lot: Lot }) {
 				</p>
 			}
 			useBy={`À consommer jusqu'au ${formatDate(lot.use_by_date)}`}
-		/>
+		>
+			<Link
+				to="/supplier/lots/$lotId"
+				params={{ lotId: lot.id }}
+				viewTransition
+				className={cn(pillLinkClass, "w-full justify-center")}
+			>
+				{lot.remaining_quantity < lot.quantity
+					? "Voir les réservations"
+					: "Voir le lot"}
+				<ArrowRight className="size-4" aria-hidden="true" />
+			</Link>
+		</LotCard>
 	);
 }
