@@ -91,7 +91,7 @@ export function SupplierHome({ data }: { data: SupplierHomeData }) {
 
 function SupplierLotCard({ lot }: { lot: Lot }) {
 	const partlyBooked =
-		lot.status === "available" && lot.remaining_quantity < lot.quantity;
+		lot.status === "available" && lot.remainingQuantity < lot.quantity;
 
 	return (
 		<LotCard
@@ -109,7 +109,7 @@ function SupplierLotCard({ lot }: { lot: Lot }) {
 				<p className="text-cream/70">
 					{formatQuantity(lot.quantity, lot.unit)}
 					{partlyBooked &&
-						` · reste ${formatQuantity(lot.remaining_quantity, lot.unit)}`}
+						` · reste ${formatQuantity(lot.remainingQuantity, lot.unit)}`}
 				</p>
 			}
 			useBy={`À consommer jusqu'au ${formatDate(lot.use_by_date)}`}

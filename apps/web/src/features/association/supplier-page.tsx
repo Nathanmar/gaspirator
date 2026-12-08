@@ -227,7 +227,7 @@ function Fact({ label, value }: { label: string; value: string | number }) {
 }
 
 function AvailableLotCard({ lot, badge }: { lot: Lot; badge: string | null }) {
-	const remaining = lot.remaining_quantity;
+	const remaining = lot.remainingQuantity;
 	const partlyBooked = remaining < lot.quantity;
 
 	return (

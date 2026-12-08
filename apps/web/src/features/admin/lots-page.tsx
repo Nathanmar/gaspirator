@@ -98,7 +98,7 @@ function LotRow({ lot }: { lot: BackOfficeLot }) {
 	const router = useRouter();
 	const status = LOT_STATUSES[lot.status];
 	const partlyBooked =
-		lot.status === "available" && lot.remaining_quantity < lot.quantity;
+		lot.status === "available" && lot.remainingQuantity < lot.quantity;
 	const canWithdraw = lot.status === "available" || lot.status === "reserved";
 
 	// MOCKED: changes only the data kept in memory for this session.
@@ -136,7 +136,7 @@ function LotRow({ lot }: { lot: BackOfficeLot }) {
 				<span>
 					{formatQuantity(lot.quantity, lot.unit)}
 					{partlyBooked &&
-						` · reste ${formatQuantity(lot.remaining_quantity, lot.unit)}`}
+						` · reste ${formatQuantity(lot.remainingQuantity, lot.unit)}`}
 				</span>
 			</td>
 			<td>

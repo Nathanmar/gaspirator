@@ -57,7 +57,7 @@ export type BackOfficeLot = {
 	description: string | null;
 	category: LotCategory;
 	quantity: number;
-	remaining_quantity: number;
+	remainingQuantity: number;
 	unit: QuantityUnit;
 	divisible: boolean;
 	use_by_date: string;
@@ -79,7 +79,7 @@ export type BackOfficeReservation = {
 		| "description"
 		| "category"
 		| "quantity"
-		| "remaining_quantity"
+		| "remainingQuantity"
 		| "allergens"
 		| "status"
 		| "created_at"

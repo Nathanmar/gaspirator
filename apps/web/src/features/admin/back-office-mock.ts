@@ -255,7 +255,7 @@ function seed(now: Date) {
 			description: "Préparé ce midi, en barquettes de 10 portions.",
 			category: "prepared_meal",
 			quantity: 30,
-			remaining_quantity: 18,
+			remainingQuantity: 18,
 			unit: "portions",
 			divisible: true,
 			useByDay: 2,
@@ -273,7 +273,7 @@ function seed(now: Date) {
 			description: null,
 			category: "other_food",
 			quantity: 48,
-			remaining_quantity: 48,
+			remainingQuantity: 48,
 			unit: "pieces",
 			divisible: true,
 			useByDay: 10,
@@ -291,7 +291,7 @@ function seed(now: Date) {
 			description: "Invendus du jour, à trier.",
 			category: "fresh_produce",
 			quantity: 12,
-			remaining_quantity: 0,
+			remainingQuantity: 0,
 			unit: "kg",
 			divisible: true,
 			useByDay: 3,
@@ -309,7 +309,7 @@ function seed(now: Date) {
 			description: null,
 			category: "prepared_meal",
 			quantity: 20,
-			remaining_quantity: 0,
+			remainingQuantity: 0,
 			unit: "portions",
 			divisible: true,
 			useByDay: -2,
@@ -327,7 +327,7 @@ function seed(now: Date) {
 			description: null,
 			category: "bakery",
 			quantity: 6,
-			remaining_quantity: 6,
+			remainingQuantity: 6,
 			unit: "kg",
 			divisible: true,
 			useByDay: -1,
@@ -345,7 +345,7 @@ function seed(now: Date) {
 			description: null,
 			category: "prepared_meal",
 			quantity: 15,
-			remaining_quantity: 15,
+			remainingQuantity: 15,
 			unit: "portions",
 			divisible: true,
 			useByDay: -5,
@@ -363,7 +363,7 @@ function seed(now: Date) {
 			description: null,
 			category: "dairy",
 			quantity: 24,
-			remaining_quantity: 0,
+			remainingQuantity: 0,
 			unit: "pieces",
 			divisible: false,
 			useByDay: 5,
@@ -381,7 +381,7 @@ function seed(now: Date) {
 			description: "Croissants et pains au chocolat de la veille.",
 			category: "bakery",
 			quantity: 5,
-			remaining_quantity: 5,
+			remainingQuantity: 5,
 			unit: "kg",
 			divisible: true,
 			useByDay: 1,
@@ -520,7 +520,7 @@ export function createMockBackOffice(now = new Date()): BackOfficeApi {
 			description: _description,
 			category: _category,
 			quantity: _quantity,
-			remaining_quantity: _remaining,
+			remainingQuantity: _remaining,
 			allergens: _allergens,
 			status: _status,
 			created_at: _createdAt,
@@ -591,7 +591,7 @@ export function createMockBackOffice(now = new Date()): BackOfficeApi {
 				if (lot.supplierId === id) cancel(booking);
 				if (booking.associationId === id) {
 					cancel(booking);
-					lot.remaining_quantity += booking.quantity;
+					lot.remainingQuantity += booking.quantity;
 					if (lot.status === "reserved") lot.status = "available";
 				}
 			}
