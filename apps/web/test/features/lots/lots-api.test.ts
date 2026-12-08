@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { useAuthStore } from "@/features/auth/auth-store";
-import { createLot, listMyLots } from "@/features/lots/lots-api";
+import { createLot, getLot, listMyLots } from "@/features/lots/lots-api";
 
 import { firstPage } from "../../fixtures/association";
 import { tokens } from "../../fixtures/auth";
@@ -46,5 +46,14 @@ describe("listMyLots", () => {
 		await listMyLots({ per_page: 100 });
 
 		expect(requestedPaths(fetchMock)).toEqual(["/me/lots?per_page=100"]);
+	});
+});
+
+describe("getLot", () => {
+	it("gets one lot, with what is left of it", async () => {
+		const fetchMock = mockFetch(jsonResponse(200, availableLot));
+
+		await expect(getLot(41)).resolves.toEqual(availableLot);
+		expect(requestedPaths(fetchMock)).toEqual(["/lots/41"]);
 	});
 });
