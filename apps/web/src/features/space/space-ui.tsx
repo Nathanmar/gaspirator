@@ -14,17 +14,6 @@ export const pageTitleClass =
 /** Card of a list in a space: one radius, a hairline and a plain raised surface. */
 export const cardClass = "rounded-2xl border border-cream/10 bg-white/70";
 
-/**
- * Page split in two on large screens: `splitClass` on the page, `splitMainClass` on the main column
- * and `sidePanelClass` on the side panel. The panel cancels the padding of SpaceLayout's <main> so
- * it fills the right side from the header to the bottom edge, leaving no empty band around it.
- */
-export const splitClass =
-	"grid gap-10 lg:flex-1 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-0";
-export const splitMainClass = "min-w-0 lg:pr-12 xl:pr-16";
-export const sidePanelClass =
-	"border-t border-cream/10 pt-10 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-12 xl:pl-16";
-
 export const labelClass =
 	"text-xs font-semibold tracking-[0.14em] text-cream/70 uppercase";
 

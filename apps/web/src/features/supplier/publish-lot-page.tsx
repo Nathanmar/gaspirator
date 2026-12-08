@@ -54,13 +54,16 @@ export function PublishLotPage() {
 	}
 
 	return (
-		<div className="flex flex-1 flex-col">
+		// Large screens: the way back sits at the left edge of the page, the title at the very top.
+		<div className="relative flex flex-1 flex-col gap-2">
+			<div className="lg:absolute lg:top-0 lg:left-0">
+				<BackLink to="/supplier">Mes lots</BackLink>
+			</div>
 			<LotForm
 				error={error}
 				onSubmit={handleSubmit}
 				header={
 					<div>
-						<BackLink to="/supplier">Mes lots</BackLink>
 						<h1 className={pageTitleClass}>Publier un lot</h1>
 						<p className="mt-1 text-cream/70">
 							Les associations autour de vous le verront dès sa publication.
