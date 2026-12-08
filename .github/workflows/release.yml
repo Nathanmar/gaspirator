@@ -91,7 +91,8 @@ jobs:
   release:
     name: GitHub Release
     needs: [version, build-web, build-server]
-    if: needs.version.outputs.version != ''
+    # Tests are skipped on push: without !failure(), the implicit success() would skip the release too.
+    if: ${{ !cancelled() && !failure() && needs.version.outputs.version != '' }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write
