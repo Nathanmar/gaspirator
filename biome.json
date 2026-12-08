@@ -12,6 +12,7 @@
 			"apps/web/**",
 			"apps/mobile/**",
 			"!**/routeTree.gen.ts",
+			"!**/contract.gen.ts",
 			"!apps/web/public/maplibre",
 			"!**/*.svg"
 		]
