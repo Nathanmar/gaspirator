@@ -1,6 +1,5 @@
 import { ArrowUpRight, CircleCheck, Clock, MapPin } from "lucide-react";
 
-import type { GeoPoint } from "@/features/auth/auth-api";
 import { LotImage } from "@/features/lots/lot-image";
 import {
 	BackLink,
@@ -18,14 +17,10 @@ import {
 	formatPickupWindow,
 	formatQuantity,
 } from "@/lib/format";
+import { directionsUrl } from "@/lib/geo";
 import { STORAGE_LABELS } from "@/lib/labels";
 
 import type { Reservation } from "./association-api";
-
-// Google Maps universal link: opens the app on a phone, the website elsewhere.
-function directionsUrl({ latitude, longitude }: GeoPoint) {
-	return `https://www.google.com/maps/dir/?api=1&destination=${latitude},${longitude}`;
-}
 
 export function ReservationPage({ reservation }: { reservation: Reservation }) {
 	const { lot, quantity, pickup_at, pickup_code, collected_at } = reservation;

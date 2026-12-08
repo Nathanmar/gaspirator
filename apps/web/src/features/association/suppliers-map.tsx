@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import type { MapPin } from "@/components/landing/map/create-reserve-map";
@@ -164,6 +164,15 @@ export function SuppliersMap({
 								</p>
 								<PhoneLink phone={selected.contact_phone} />
 							</div>
+							<Link
+								to="/association/suppliers/$supplierId"
+								params={{ supplierId: selected.id }}
+								viewTransition
+								className="mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-lime px-5 text-sm font-semibold text-ink"
+							>
+								Voir les lots
+								<ArrowRight className="size-4" aria-hidden="true" />
+							</Link>
 						</div>
 					</section>
 				) : (

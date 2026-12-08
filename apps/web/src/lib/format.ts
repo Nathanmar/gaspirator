@@ -30,10 +30,15 @@ export function formatDistance(km: number): string {
 	return `${distance.format(km)}${NBSP}km`;
 }
 
+/** A quantity without its unit: "3,5". */
+export function formatAmount(amount: number): string {
+	return quantity.format(amount);
+}
+
 export function formatQuantity(amount: number, unit: QuantityUnit): string {
 	// In French, the singular goes up to 2 excluded ("1,5 portion").
 	const label = amount < 2 ? UNITS[unit].one : UNITS[unit].many;
-	return `${quantity.format(amount)}${NBSP}${label}`;
+	return `${formatAmount(amount)}${NBSP}${label}`;
 }
 
 export function formatDateTime(iso: string): string {

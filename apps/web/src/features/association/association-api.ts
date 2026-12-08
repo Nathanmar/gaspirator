@@ -3,13 +3,14 @@ import type {
 	SupplierSummary,
 } from "@/features/auth/auth-api";
 import { authorizedRequest } from "@/features/auth/authorized-request";
-import type { LotSummary } from "@/features/lots/lots-api";
+import type { Lot, LotSummary } from "@/features/lots/lots-api";
 import type { Page } from "@/lib/api-client";
 
-export type SupplierSearchResult = SupplierSummary & {
-	distance_km: number;
+export type SupplierProfile = SupplierSummary & {
 	available_lots_count: number;
 };
+
+export type SupplierSearchResult = SupplierProfile & { distance_km: number };
 
 export type Reservation = {
 	id: number;
@@ -49,4 +50,13 @@ export function listMyReservations({
 /** `GET /reservations/{id}`: the association that booked it also gets the pickup code. */
 export function getReservation(id: number): Promise<Reservation> {
 	return authorizedRequest(`/reservations/${id}`, { method: "GET" });
+}
+
+export function getSupplier(id: number): Promise<SupplierProfile> {
+	return authorizedRequest(`/suppliers/${id}`, { method: "GET" });
+}
+
+/** `GET /suppliers/{id}/lots`: only the lots that can still be booked. */
+export function listSupplierLots(id: number): Promise<{ data: Lot[] }> {
+	return authorizedRequest(`/suppliers/${id}/lots`, { method: "GET" });
 }
