@@ -19,7 +19,7 @@ export function homePath(
 
 /** Space of the logged-in user; the home page if their profile fails to load, the login page once the session has expired. */
 export async function landingPath(): Promise<
-	"/association" | "/supplier" | "/" | "/login"
+	ReturnType<typeof homePath> | "/login"
 > {
 	try {
 		return homePath(await getMe());
