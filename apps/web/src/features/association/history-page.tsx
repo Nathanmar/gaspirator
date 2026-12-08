@@ -1,5 +1,14 @@
 import { CircleCheck } from "lucide-react";
 
+import { LotImage } from "@/features/lots/lot-image";
+import type { QuantityUnit } from "@/features/lots/lots-api";
+import {
+	BackLink,
+	EmptyState,
+	eyebrowClass,
+	pageTitleClass,
+	sectionTitleClass,
+} from "@/features/space/space-ui";
 import {
 	formatDateTime,
 	formatMonth,
@@ -8,15 +17,7 @@ import {
 } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-import type { QuantityUnit, Reservation } from "./association-api";
-import { LotImage } from "./lot-image";
-import {
-	BackLink,
-	EmptyState,
-	eyebrowClass,
-	pageTitleClass,
-	sectionTitleClass,
-} from "./space-ui";
+import type { Reservation } from "./association-api";
 
 const UNITS: QuantityUnit[] = ["portions", "kg", "pieces"];
 

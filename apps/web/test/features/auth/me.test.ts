@@ -26,8 +26,11 @@ describe("homePath", () => {
 		expect(homePath(associationMe)).toBe("/association");
 	});
 
-	it("sends every other account to the home page for now", () => {
-		expect(homePath(supplierMe)).toBe("/");
+	it("sends the manager of a supplier to the supplier space", () => {
+		expect(homePath(supplierMe)).toBe("/supplier");
+	});
+
+	it("sends an admin to the home page for now", () => {
 		expect(homePath(adminMe)).toBe("/");
 	});
 });

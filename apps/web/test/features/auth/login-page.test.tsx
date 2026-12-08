@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useAuthStore } from "@/features/auth/auth-store";
 import { LoginPage } from "@/features/auth/login-page";
 
-import { associationMe, supplierMe } from "../../fixtures/association";
+import { adminMe, associationMe, supplierMe } from "../../fixtures/association";
 import { tokens } from "../../fixtures/auth";
 import { jsonResponse, mockApi, mockFetch, sentBody } from "../../utils/fetch";
 import { renderWithRouter } from "../../utils/render-with-router";
@@ -56,10 +56,24 @@ describe("LoginPage", () => {
 		expect(useAuthStore.getState().tokens).toEqual(tokens);
 	});
 
-	it("goes to the home page for an account without a space yet", async () => {
+	it("opens the supplier space for the manager of a supplier", async () => {
 		mockApi({
 			"/auth/login": jsonResponse(200, tokens),
 			"/me": jsonResponse(200, supplierMe),
+		});
+		const router = renderWithRouter(<LoginPage />, { path: "/login" });
+
+		await logIn();
+
+		await waitFor(() =>
+			expect(router.state.location.pathname).toBe("/supplier"),
+		);
+	});
+
+	it("goes to the home page for an account without a space yet", async () => {
+		mockApi({
+			"/auth/login": jsonResponse(200, tokens),
+			"/me": jsonResponse(200, adminMe),
 		});
 		const router = renderWithRouter(<LoginPage />, { path: "/login" });
 

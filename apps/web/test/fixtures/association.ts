@@ -30,7 +30,7 @@ export const associationMe = {
 	},
 } as const satisfies Me;
 
-const canteen = {
+export const canteen = {
 	id: 3,
 	name: "Cantine du lycée Ampère",
 	supplier_type: "canteen",

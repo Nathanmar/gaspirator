@@ -2,7 +2,7 @@ import { type LucideIcon, Package, ShoppingBasket, Soup } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
-import type { LotSummary, QuantityUnit } from "./association-api";
+import type { LotSummary, QuantityUnit } from "./lots-api";
 
 const UNIT_ICONS: Record<QuantityUnit, LucideIcon> = {
 	portions: Soup,

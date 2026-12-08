@@ -1,12 +1,12 @@
 import { Link } from "@tanstack/react-router";
 import { ChevronRight, Clock, MapPin } from "lucide-react";
 
+import { LotImage } from "@/features/lots/lot-image";
+import { EmptyState, sectionTitleClass } from "@/features/space/space-ui";
 import { formatDateTime, formatQuantity } from "@/lib/format";
 import { STORAGE_LABELS } from "@/lib/labels";
 
 import type { Reservation } from "./association-api";
-import { LotImage } from "./lot-image";
-import { EmptyState, sectionTitleClass } from "./space-ui";
 
 const byPickupTime = (a: Reservation, b: Reservation) =>
 	Date.parse(a.pickup_at) - Date.parse(b.pickup_at);

@@ -1,10 +1,9 @@
 import { redirect } from "@tanstack/react-router";
-import { toast } from "sonner";
 import { z } from "zod";
 
 import type { Association } from "@/features/auth/auth-api";
-import { SessionExpiredError } from "@/features/auth/authorized-request";
 import { getMe } from "@/features/auth/me";
+import { withSession } from "@/features/space/with-session";
 import type { Page } from "@/lib/api-client";
 
 import {
@@ -32,21 +31,8 @@ export type AssociationHomeData = AssociationAccount & {
 	suppliers: Page<SupplierSearchResult>;
 };
 
-async function withSession<T>(load: () => Promise<T>): Promise<T> {
-	try {
-		return await load();
-	} catch (error) {
-		if (error instanceof SessionExpiredError) {
-			// The id keeps a single message when several loaders find the session expired at once.
-			toast.info(error.message, { id: "session-expired" });
-			throw redirect({ to: "/login", search: { role: "association" } });
-		}
-		throw error;
-	}
-}
-
 export function loadAssociationAccount(): Promise<AssociationAccount> {
-	return withSession(async () => {
+	return withSession("association", async () => {
 		const me = await getMe();
 		if (!me.association) throw redirect({ to: "/" });
 		return { firstname: me.firstname, association: me.association };
@@ -54,7 +40,7 @@ export function loadAssociationAccount(): Promise<AssociationAccount> {
 }
 
 export function loadAssociationHome(radius: number) {
-	return withSession(async () => {
+	return withSession("association", async () => {
 		const [reservations, suppliers] = await Promise.all([
 			listMyReservations(),
 			searchSuppliers({ radius_km: radius }),
@@ -65,10 +51,11 @@ export function loadAssociationHome(radius: number) {
 
 export function loadReservationHistory(): Promise<Reservation[]> {
 	return withSession(
+		"association",
 		async () => (await listMyReservations({ per_page: 100 })).data,
 	);
 }
 
 export function loadReservation(id: number): Promise<Reservation> {
-	return withSession(() => getReservation(id));
+	return withSession("association", () => getReservation(id));
 }

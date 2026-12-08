@@ -71,6 +71,8 @@ html.lenis body {
 
 .landing {
 	--glow: 255 79 46;
+	/* Light palette: native controls (date pickers, scrollbars) must not follow the app's dark theme. */
+	color-scheme: light;
 }
 
 .landing-glow {
