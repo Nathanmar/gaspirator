@@ -74,7 +74,7 @@ export function SupplierHome({ data }: { data: SupplierHomeData }) {
 
 function LotCard({ lot }: { lot: Lot }) {
 	const partlyBooked =
-		lot.status === "available" && lot.remaining_quantity < lot.quantity;
+		lot.status === "available" && lot.remainingQuantity < lot.quantity;
 
 	return (
 		<li className="glass overflow-hidden rounded-[28px]">
@@ -95,7 +95,7 @@ function LotCard({ lot }: { lot: Lot }) {
 				<p className="mt-1 text-cream/70">
 					{formatQuantity(lot.quantity, lot.unit)}
 					{partlyBooked &&
-						` · reste ${formatQuantity(lot.remaining_quantity, lot.unit)}`}
+						` · reste ${formatQuantity(lot.remainingQuantity, lot.unit)}`}
 				</p>
 
 				<div className="mt-4 grid gap-2 text-sm">

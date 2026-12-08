@@ -58,7 +58,7 @@ export type LotSummary = {
 export type Lot = LotSummary & {
 	category: LotCategory;
 	quantity: number;
-	remaining_quantity: number;
+	remainingQuantity: number;
 	allergens: Allergen[];
 	status: LotStatus;
 	created_at: string;
