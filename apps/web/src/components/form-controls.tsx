@@ -225,6 +225,107 @@ export function ChoiceField<T extends string>({
 	);
 }
 
+/** A single checkbox on a full-width row (an easy touch target), with an optional hint under it. */
+export function CheckboxField({
+	id,
+	label,
+	hint,
+	checked,
+	onChange,
+	onBlur,
+}: {
+	id: string;
+	label: string;
+	hint?: string;
+	checked: boolean;
+	onChange: (checked: boolean) => void;
+	onBlur: () => void;
+}) {
+	const hintId = `${id}-hint`;
+
+	return (
+		<div className="flex flex-col gap-2">
+			<label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-2xl border border-cream/15 bg-white/70 px-4 font-semibold has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-lime/40">
+				<input
+					id={id}
+					type="checkbox"
+					checked={checked}
+					onChange={(e) => onChange(e.target.checked)}
+					onBlur={onBlur}
+					aria-describedby={hint ? hintId : undefined}
+					className="size-5 shrink-0 cursor-pointer accent-lime"
+				/>
+				{label}
+			</label>
+			{hint && (
+				<p id={hintId} className="text-sm leading-snug text-cream/70">
+					{hint}
+				</p>
+			)}
+		</div>
+	);
+}
+
+/**
+ * Checkboxes shown as pills that wrap on several lines, for picking any number of options. A
+ * checked pill is filled and shows a tick, so the choice does not rely on colour alone.
+ */
+export function CheckboxPillsField<T extends string>({
+	name,
+	legend,
+	hint,
+	options,
+	value,
+	onChange,
+	onBlur,
+}: {
+	name: string;
+	legend: string;
+	hint?: string;
+	options: readonly { value: T; label: string }[];
+	value: readonly T[];
+	onChange: (value: T[]) => void;
+	onBlur: () => void;
+}) {
+	return (
+		<fieldset>
+			<legend className={labelClass}>{legend}</legend>
+			{hint && (
+				<p className="mt-1 text-sm leading-snug text-cream/70">{hint}</p>
+			)}
+			<div className="mt-2 flex flex-wrap gap-2">
+				{options.map((option) => (
+					<label
+						key={option.value}
+						className="group inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-full border border-cream/15 bg-white/70 px-4 text-sm font-semibold transition-colors has-checked:border-lime has-checked:bg-lime has-checked:text-ink has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-lime/40"
+					>
+						<input
+							type="checkbox"
+							name={name}
+							value={option.value}
+							checked={value.includes(option.value)}
+							onChange={(e) =>
+								onChange(
+									e.target.checked
+										? [...value, option.value]
+										: value.filter((picked) => picked !== option.value),
+								)
+							}
+							onBlur={onBlur}
+							className="sr-only"
+						/>
+						<Check
+							aria-hidden="true"
+							className="hidden size-4 group-has-checked:block"
+						/>
+						{option.label}
+					</label>
+				))}
+			</div>
+		</fieldset>
+	);
+}
+
 export function SubmitButton({
 	pending = false,
 	pendingLabel,

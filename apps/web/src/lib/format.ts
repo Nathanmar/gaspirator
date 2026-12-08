@@ -1,9 +1,7 @@
 import type { Address } from "@/features/auth/auth-api";
 import type { QuantityUnit } from "@/features/lots/lots-api";
 
-// Everyone reads pickup times in Lyon time, so the supplier and the association agree on the hour
-// even if a device is set to another time zone.
-const TIME_ZONE = "Europe/Paris";
+import { TIME_ZONE } from "./local-time";
 
 const NBSP = " ";
 

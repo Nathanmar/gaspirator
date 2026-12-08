@@ -14,7 +14,12 @@ import "../index.css";
 
 export type RouterAppContext = Record<string, never>;
 
-const FULL_BLEED_SECTIONS = ["/login", "/register", "/association"];
+const FULL_BLEED_SECTIONS = [
+	"/login",
+	"/register",
+	"/association",
+	"/supplier",
+];
 
 const isFullBleedPath = (pathname: string) =>
 	pathname === "/" ||

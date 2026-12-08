@@ -13,9 +13,12 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AssociationRouteRouteImport } from './routes/association/route'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as RegisterRouteImport } from './routes/register'
+import { Route as SupplierRouteRouteImport } from './routes/supplier/route'
 import { Route as AssociationIndexRouteImport } from './routes/association/index'
 import { Route as AssociationHistoryRouteImport } from './routes/association/history'
+import { Route as SupplierIndexRouteImport } from './routes/supplier/index'
 import { Route as AssociationReservationsReservationIdRouteImport } from './routes/association/reservations.$reservationId'
+import { Route as SupplierLotsNewRouteImport } from './routes/supplier/lots.new'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -37,6 +40,11 @@ const RegisterRoute = RegisterRouteImport.update({
   path: '/register',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SupplierRouteRoute = SupplierRouteRouteImport.update({
+  id: '/supplier',
+  path: '/supplier',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AssociationIndexRoute = AssociationIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -47,21 +55,34 @@ const AssociationHistoryRoute = AssociationHistoryRouteImport.update({
   path: '/history',
   getParentRoute: () => AssociationRouteRoute,
 } as any)
+const SupplierIndexRoute = SupplierIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => SupplierRouteRoute,
+} as any)
 const AssociationReservationsReservationIdRoute =
   AssociationReservationsReservationIdRouteImport.update({
     id: '/reservations/$reservationId',
     path: '/reservations/$reservationId',
     getParentRoute: () => AssociationRouteRoute,
   } as any)
+const SupplierLotsNewRoute = SupplierLotsNewRouteImport.update({
+  id: '/lots/new',
+  path: '/lots/new',
+  getParentRoute: () => SupplierRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/association': typeof AssociationRouteRouteWithChildren
+  '/supplier': typeof SupplierRouteRouteWithChildren
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
   '/association/history': typeof AssociationHistoryRoute
   '/association/': typeof AssociationIndexRoute
+  '/supplier/': typeof SupplierIndexRoute
   '/association/reservations/$reservationId': typeof AssociationReservationsReservationIdRoute
+  '/supplier/lots/new': typeof SupplierLotsNewRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -69,28 +90,36 @@ export interface FileRoutesByTo {
   '/register': typeof RegisterRoute
   '/association/history': typeof AssociationHistoryRoute
   '/association': typeof AssociationIndexRoute
+  '/supplier': typeof SupplierIndexRoute
   '/association/reservations/$reservationId': typeof AssociationReservationsReservationIdRoute
+  '/supplier/lots/new': typeof SupplierLotsNewRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/association': typeof AssociationRouteRouteWithChildren
+  '/supplier': typeof SupplierRouteRouteWithChildren
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
   '/association/history': typeof AssociationHistoryRoute
   '/association/': typeof AssociationIndexRoute
+  '/supplier/': typeof SupplierIndexRoute
   '/association/reservations/$reservationId': typeof AssociationReservationsReservationIdRoute
+  '/supplier/lots/new': typeof SupplierLotsNewRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/association'
+    | '/supplier'
     | '/login'
     | '/register'
     | '/association/history'
     | '/association/'
+    | '/supplier/'
     | '/association/reservations/$reservationId'
+    | '/supplier/lots/new'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -98,21 +127,27 @@ export interface FileRouteTypes {
     | '/register'
     | '/association/history'
     | '/association'
+    | '/supplier'
     | '/association/reservations/$reservationId'
+    | '/supplier/lots/new'
   id:
     | '__root__'
     | '/'
     | '/association'
+    | '/supplier'
     | '/login'
     | '/register'
     | '/association/history'
     | '/association/'
+    | '/supplier/'
     | '/association/reservations/$reservationId'
+    | '/supplier/lots/new'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AssociationRouteRoute: typeof AssociationRouteRouteWithChildren
+  SupplierRouteRoute: typeof SupplierRouteRouteWithChildren
   LoginRoute: typeof LoginRoute
   RegisterRoute: typeof RegisterRoute
 }
@@ -147,6 +182,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RegisterRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/supplier': {
+      id: '/supplier'
+      path: '/supplier'
+      fullPath: '/supplier'
+      preLoaderRoute: typeof SupplierRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/association/': {
       id: '/association/'
       path: '/'
@@ -161,12 +203,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AssociationHistoryRouteImport
       parentRoute: typeof AssociationRouteRoute
     }
+    '/supplier/': {
+      id: '/supplier/'
+      path: '/'
+      fullPath: '/supplier/'
+      preLoaderRoute: typeof SupplierIndexRouteImport
+      parentRoute: typeof SupplierRouteRoute
+    }
     '/association/reservations/$reservationId': {
       id: '/association/reservations/$reservationId'
       path: '/reservations/$reservationId'
       fullPath: '/association/reservations/$reservationId'
       preLoaderRoute: typeof AssociationReservationsReservationIdRouteImport
       parentRoute: typeof AssociationRouteRoute
+    }
+    '/supplier/lots/new': {
+      id: '/supplier/lots/new'
+      path: '/lots/new'
+      fullPath: '/supplier/lots/new'
+      preLoaderRoute: typeof SupplierLotsNewRouteImport
+      parentRoute: typeof SupplierRouteRoute
     }
   }
 }
@@ -187,9 +243,24 @@ const AssociationRouteRouteChildren: AssociationRouteRouteChildren = {
 const AssociationRouteRouteWithChildren =
   AssociationRouteRoute._addFileChildren(AssociationRouteRouteChildren)
 
+interface SupplierRouteRouteChildren {
+  SupplierIndexRoute: typeof SupplierIndexRoute
+  SupplierLotsNewRoute: typeof SupplierLotsNewRoute
+}
+
+const SupplierRouteRouteChildren: SupplierRouteRouteChildren = {
+  SupplierIndexRoute: SupplierIndexRoute,
+  SupplierLotsNewRoute: SupplierLotsNewRoute,
+}
+
+const SupplierRouteRouteWithChildren = SupplierRouteRoute._addFileChildren(
+  SupplierRouteRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AssociationRouteRoute: AssociationRouteRouteWithChildren,
+  SupplierRouteRoute: SupplierRouteRouteWithChildren,
   LoginRoute: LoginRoute,
   RegisterRoute: RegisterRoute,
 }
