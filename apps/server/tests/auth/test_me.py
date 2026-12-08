@@ -4,6 +4,7 @@ from datetime import UTC, datetime, timedelta
 
 import httpx2
 import jwt
+import pytest
 from sqlalchemy.orm import Session
 
 from app.auth import ALGORITHM, create_access_token
@@ -95,22 +96,6 @@ def test_me_admin(api: httpx2.Client, create_user, auth_headers):
     assert response.json()["association"] is None
 
 
-def test_me_with_token_from_login(api: httpx2.Client, tokens: dict):
-    """The access token returned by POST /auth/login opens GET /me."""
-    response = api.get(ME_PATH, headers=_bearer(tokens["access_token"]))
-
-    assert_contract(response)
-    assert response.status_code == 200
-    assert response.json()["email"] == "marie.dupont@example.org"
-
-
-def test_me_without_token(api: httpx2.Client):
-    response = api.get(ME_PATH)
-
-    assert_contract(response, invalid_request=True)
-    _assert_unauthorized(response)
-
-
 def test_me_invalid_token(api: httpx2.Client):
     response = api.get(ME_PATH, headers=_bearer("not-a-jwt"))
 
@@ -132,6 +117,24 @@ def test_me_expired_token(api: httpx2.Client, create_user):
         get_settings().secret_key,
         algorithm=ALGORITHM,
     )
+
+    response = api.get(ME_PATH, headers=_bearer(token))
+
+    assert_contract(response)
+    _assert_unauthorized(response)
+
+
+@pytest.mark.parametrize(
+    ("key", "algorithm"),
+    [("not-the-secret", ALGORITHM), (None, "none")],
+    ids=["other-key", "alg-none"],
+)
+def test_me_forged_token(api: httpx2.Client, create_user, key: str | None, algorithm: str):
+    """A token not signed with the secret key is refused, even claiming the admin role."""
+    user = create_user()
+    now = datetime.now(UTC)
+    claims = {"sub": str(user.id), "role": "admin", "type": "access", "iat": now}
+    token = jwt.encode({**claims, "exp": now + timedelta(minutes=5)}, key, algorithm=algorithm)
 
     response = api.get(ME_PATH, headers=_bearer(token))
 

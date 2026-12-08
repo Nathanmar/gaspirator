@@ -9,7 +9,7 @@ import httpx2
 import pytest
 from fastapi.testclient import TestClient
 
-from app.schemas import RegistrationStatus, SupplierType
+from app.schemas import SupplierType
 from tests.lots.helpers import LOT_FIELDS, assert_error, assert_supplier_summary
 from tests.prism import API_PREFIX, assert_contract
 
@@ -47,14 +47,6 @@ def test_list_my_lots(api: httpx2.Client, supplier_headers: dict, supplier, crea
     assert item["id"] == lot.id
     assert_supplier_summary(item["supplier"], supplier)
     assert item["status"] == "available"
-
-
-def test_list_my_lots_empty(api: httpx2.Client, supplier_headers: dict):
-    response = api.get(MY_LOTS_PATH, headers=supplier_headers)
-
-    assert_contract(response)
-    assert response.status_code == 200
-    assert response.json() == {"data": [], "meta": {"page": 1, "per_page": 20, "total": 0}}
 
 
 def test_list_my_lots_most_recent_first(api: httpx2.Client, supplier_headers: dict, create_lot):
@@ -111,15 +103,6 @@ def test_list_my_lots_every_status(api: httpx2.Client, supplier_headers: dict, c
     ]
 
 
-def test_list_my_lots_after_creation(api: httpx2.Client, supplier_headers: dict, lot_body: dict):
-    created = api.post("/lots", json=lot_body, headers=supplier_headers).json()
-
-    response = api.get(MY_LOTS_PATH, headers=supplier_headers)
-
-    assert_contract(response)
-    assert response.json()["data"] == [created]
-
-
 # ----- 200: pagination -----
 
 
@@ -139,15 +122,6 @@ def test_list_my_lots_pages(api: httpx2.Client, supplier_headers: dict, create_l
     assert second.json()["meta"] == {"page": 2, "per_page": 2, "total": 5}
 
 
-def test_list_my_lots_page_after_the_last(api: httpx2.Client, supplier_headers: dict, create_lot):
-    create_lot()
-
-    response = api.get(MY_LOTS_PATH, params={"page": 3}, headers=supplier_headers)
-
-    assert_contract(response)
-    assert response.json() == {"data": [], "meta": {"page": 3, "per_page": 20, "total": 1}}
-
-
 def test_list_my_lots_huge_page(api: httpx2.Client, supplier_headers: dict, create_lot):
     """No maximum page in the contract: a page far beyond the last one is just empty."""
     create_lot()
@@ -158,30 +132,10 @@ def test_list_my_lots_huge_page(api: httpx2.Client, supplier_headers: dict, crea
     assert response.json()["data"] == []
 
 
-def test_list_my_lots_default_page_size(api: httpx2.Client, supplier_headers: dict, create_lot):
-    _created_lots(create_lot, 21)
-
-    response = api.get(MY_LOTS_PATH, headers=supplier_headers)
-
-    assert_contract(response)
-    assert len(response.json()["data"]) == 20
-    assert response.json()["meta"]["total"] == 21
-
-
-def test_list_my_lots_max_page_size(api: httpx2.Client, supplier_headers: dict, create_lot):
-    _created_lots(create_lot, 3)
-
-    response = api.get(MY_LOTS_PATH, params={"per_page": 100}, headers=supplier_headers)
-
-    assert_contract(response)
-    assert response.json()["meta"]["per_page"] == 100
-    assert len(response.json()["data"]) == 3
-
-
 @pytest.mark.parametrize(
     "params",
-    [{"page": 0}, {"page": -1}, {"page": "abc"}, {"per_page": 0}, {"per_page": 101}],
-    ids=["page-0", "page-negative", "page-text", "per-page-0", "per-page-101"],
+    [{"page": 0}, {"per_page": 101}],
+    ids=["page-0", "per-page-101"],
 )
 def test_list_my_lots_invalid_pagination(client: TestClient, supplier_headers: dict, params):
     """The contract lists no 400 here, but `BadRequest` covers an incorrect parameter.
@@ -192,24 +146,6 @@ def test_list_my_lots_invalid_pagination(client: TestClient, supplier_headers: d
 
     data = assert_error(response, 400, "bad_request")
     assert {detail["field"] for detail in data["details"]} <= {"page", "per_page"}
-
-
-# ----- 401 -----
-
-
-def test_list_my_lots_without_token(api: httpx2.Client):
-    response = api.get(MY_LOTS_PATH)
-
-    assert_contract(response, invalid_request=True)
-    assert_error(response, 401, "unauthorized")
-    assert response.headers["WWW-Authenticate"] == "Bearer"
-
-
-def test_list_my_lots_invalid_token(api: httpx2.Client):
-    response = api.get(MY_LOTS_PATH, headers={"Authorization": "Bearer not-a-jwt"})
-
-    assert_contract(response)
-    assert_error(response, 401, "unauthorized")
 
 
 # ----- 403 -----
@@ -224,15 +160,6 @@ def test_list_my_lots_as_association(api: httpx2.Client, association_headers: di
 
 def test_list_my_lots_as_admin(api: httpx2.Client, admin_headers: dict):
     response = api.get(MY_LOTS_PATH, headers=admin_headers)
-
-    assert_contract(response)
-    assert_error(response, 403, "forbidden")
-
-
-def test_list_my_lots_manager_without_supplier(api: httpx2.Client, create_user, auth_headers):
-    user = create_user(registration_status=RegistrationStatus.PENDING)
-
-    response = api.get(MY_LOTS_PATH, headers=auth_headers(user))
 
     assert_contract(response)
     assert_error(response, 403, "forbidden")

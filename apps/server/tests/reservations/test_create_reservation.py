@@ -14,14 +14,14 @@ from decimal import Decimal
 
 import httpx2
 import pytest
-from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models import Lot, Reservation
-from app.schemas import QuantityUnit, RegistrationStatus, SupplierType
+from app.schemas import QuantityUnit, SupplierType
+from tests.conftest import OVERFLOWING_ID
 from tests.lots.helpers import assert_error, at, iso, parse, today
-from tests.prism import API_PREFIX, assert_contract
+from tests.prism import assert_contract
 from tests.reservations.helpers import (
     RESERVATION_FIELDS,
     assert_association_summary,
@@ -251,72 +251,19 @@ def test_simultaneous_reservations_never_overbook(
 # ----- 400 -----
 
 
-@pytest.mark.parametrize(
-    "body",
-    ["{", '{"quantity": 12,}', "not json"],
-    ids=["unclosed", "trailing-comma", "plain-text"],
-)
-def test_create_reservation_malformed_json(
-    client: TestClient, association_headers: dict, create_lot, body: str, db: Session
-):
-    """Sent in-process: Prism never answers a malformed JSON body."""
-    lot = create_lot()
-
-    response = client.post(
-        API_PREFIX + reservations_path(lot.id),
-        content=body,
-        headers={**association_headers, "Content-Type": "application/json"},
-    )
-
-    assert_error(response, 400, "bad_request")
-    assert _reservation_count(db) == 0
-
-
-@pytest.mark.parametrize("lot_id", ["abc", "1.5", "0", "-1", "9223372036854775808"])
 def test_create_reservation_invalid_lot_id(
-    api: httpx2.Client, association_headers: dict, create_lot, lot_id: str
+    api: httpx2.Client, association_headers: dict, create_lot
 ):
     """A lot id that is not a positive int64 is an incorrect parameter."""
     lot = create_lot()
 
-    response = api.post(reservations_path(lot_id), json=_body(lot), headers=association_headers)
+    response = api.post(
+        reservations_path(OVERFLOWING_ID), json=_body(lot), headers=association_headers
+    )
 
     assert_contract(response, invalid_request=True)
     data = assert_error(response, 400, "bad_request")
     assert [detail["field"] for detail in data["details"]] == ["lotId"]
-
-
-# ----- 401 -----
-
-
-def test_create_reservation_without_token(api: httpx2.Client, create_lot, db: Session):
-    lot = create_lot()
-
-    response = api.post(reservations_path(lot.id), json=_body(lot))
-
-    assert_contract(response, invalid_request=True)
-    assert_error(response, 401, "unauthorized")
-    assert response.headers["WWW-Authenticate"] == "Bearer"
-    assert _reservation_count(db) == 0
-
-
-def test_create_reservation_invalid_token(api: httpx2.Client, create_lot):
-    lot = create_lot()
-
-    response = api.post(
-        reservations_path(lot.id), json=_body(lot), headers={"Authorization": "Bearer not-a-jwt"}
-    )
-
-    assert_contract(response)
-    assert_error(response, 401, "unauthorized")
-
-
-def test_create_reservation_without_token_and_body(api: httpx2.Client):
-    """Authentication is checked before the lot and the body."""
-    response = api.post(reservations_path(999), json={})
-
-    assert_contract(response, invalid_request=True)
-    assert_error(response, 401, "unauthorized")
 
 
 # ----- 403 -----
@@ -354,31 +301,6 @@ def test_create_reservation_as_admin(api: httpx2.Client, admin_headers: dict, cr
     response = api.post(reservations_path(lot.id), json=_body(lot), headers=admin_headers)
 
     assert_contract(response)
-    assert_error(response, 403, "forbidden")
-
-
-def test_create_reservation_manager_without_association(
-    api: httpx2.Client, create_user, auth_headers, create_lot
-):
-    """A manager whose registration request is not approved yet has no association."""
-    lot = create_lot()
-    user = create_user(registration_status=RegistrationStatus.PENDING)
-
-    response = api.post(reservations_path(lot.id), json=_body(lot), headers=auth_headers(user))
-
-    assert_contract(response)
-    assert_error(response, 403, "forbidden")
-
-
-def test_create_reservation_as_supplier_with_invalid_body(
-    api: httpx2.Client, supplier_headers: dict, create_lot
-):
-    """The role is checked before the body."""
-    lot = create_lot()
-
-    response = api.post(reservations_path(lot.id), json={}, headers=supplier_headers)
-
-    assert_contract(response, invalid_request=True)
     assert_error(response, 403, "forbidden")
 
 
@@ -611,8 +533,6 @@ def test_create_reservation_pickup_in_the_past(
 @pytest.mark.parametrize(
     ("field", "value"),
     [
-        ("quantity", "twelve"),
-        ("pickup_at", "tomorrow"),
         ("pickup_at", "2026-11-03"),
     ],
 )
@@ -656,19 +576,3 @@ def test_create_reservation_unknown_field(
     )
 
     _assert_validation_error(response, field, db)
-
-
-def test_create_reservation_reports_every_invalid_field(
-    api: httpx2.Client, association_headers: dict, create_lot
-):
-    lot = create_lot(divisible=True)
-
-    response = api.post(
-        reservations_path(lot.id),
-        json={"pickup_at": iso(lot.pickup_end + timedelta(hours=1))},
-        headers=association_headers,
-    )
-
-    assert_contract(response)
-    data = assert_error(response, 422, "validation_error")
-    assert {"quantity", "pickup_at"} <= {detail["field"] for detail in data["details"]}

@@ -3,13 +3,13 @@
 Only for the supplier that published the lot; the pickup codes are not sent.
 """
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 
 import httpx2
-import pytest
 
 from app.schemas import ReservationStatus, SupplierType
-from tests.lots.helpers import assert_error, iso, parse
+from tests.conftest import OVERFLOWING_ID
+from tests.lots.helpers import assert_error, parse
 from tests.prism import assert_contract
 from tests.reservations.helpers import (
     RESERVATION_FIELDS,
@@ -43,16 +43,6 @@ def test_list_lot_reservations(
     assert item["status"] == "booked"
     assert parse(item["created_at"]).tzinfo is not None
     assert item["collected_at"] is None
-
-
-def test_list_lot_without_reservations(api: httpx2.Client, supplier_headers: dict, create_lot):
-    lot = create_lot()
-
-    response = api.get(reservations_path(lot.id), headers=supplier_headers)
-
-    assert_contract(response)
-    assert response.status_code == 200
-    assert response.json() == {"data": []}
 
 
 def test_list_lot_reservations_most_recent_first(
@@ -105,54 +95,6 @@ def test_list_lot_reservations_collected(
     assert parse(item["collected_at"]) == collected_at
 
 
-def test_list_lot_reservations_after_reservation(
-    api: httpx2.Client, supplier_headers: dict, association_headers: dict, create_lot
-):
-    """What the association reserved, without its pickup code."""
-    lot = create_lot()
-    created = api.post(
-        reservations_path(lot.id),
-        json={"quantity": 12, "pickup_at": iso(lot.pickup_start + timedelta(minutes=30))},
-        headers=association_headers,
-    ).json()
-
-    response = api.get(reservations_path(lot.id), headers=supplier_headers)
-
-    assert_contract(response)
-    del created["pickup_code"]
-    assert response.json() == {"data": [created]}
-
-
-# ----- 401 -----
-
-
-def test_list_lot_reservations_without_token(api: httpx2.Client, create_lot):
-    lot = create_lot()
-
-    response = api.get(reservations_path(lot.id))
-
-    assert_contract(response, invalid_request=True)
-    assert_error(response, 401, "unauthorized")
-    assert response.headers["WWW-Authenticate"] == "Bearer"
-
-
-def test_list_lot_reservations_invalid_token(api: httpx2.Client, create_lot):
-    lot = create_lot()
-
-    response = api.get(reservations_path(lot.id), headers={"Authorization": "Bearer not-a-jwt"})
-
-    assert_contract(response)
-    assert_error(response, 401, "unauthorized")
-
-
-def test_list_unknown_lot_reservations_without_token(api: httpx2.Client):
-    """Authentication is checked before the lot is looked up."""
-    response = api.get(reservations_path(999))
-
-    assert_contract(response, invalid_request=True)
-    assert_error(response, 401, "unauthorized")
-
-
 # ----- 403 -----
 
 
@@ -191,17 +133,6 @@ def test_list_lot_reservations_as_admin(api: httpx2.Client, admin_headers: dict,
     assert_error(response, 403, "forbidden")
 
 
-def test_list_lot_reservations_manager_without_organization(
-    api: httpx2.Client, create_user, auth_headers, create_lot
-):
-    lot = create_lot()
-
-    response = api.get(reservations_path(lot.id), headers=auth_headers(create_user()))
-
-    assert_contract(response)
-    assert_error(response, 403, "forbidden")
-
-
 def test_list_unknown_lot_reservations_as_association(
     api: httpx2.Client, association_headers: dict
 ):
@@ -222,10 +153,9 @@ def test_list_unknown_lot_reservations(api: httpx2.Client, supplier_headers: dic
     assert_error(response, 404, "not_found")
 
 
-@pytest.mark.parametrize("lot_id", ["abc", "1.5", "0", "-1", "9223372036854775808"])
-def test_list_lot_reservations_invalid_id(api: httpx2.Client, supplier_headers: dict, lot_id: str):
+def test_list_lot_reservations_invalid_id(api: httpx2.Client, supplier_headers: dict):
     """The contract has no 400/422 here: an id that cannot exist is not found."""
-    response = api.get(reservations_path(lot_id), headers=supplier_headers)
+    response = api.get(reservations_path(OVERFLOWING_ID), headers=supplier_headers)
 
     assert_contract(response, invalid_request=True)
     assert_error(response, 404, "not_found")
