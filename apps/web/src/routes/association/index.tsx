@@ -6,7 +6,7 @@ import {
 	DEFAULT_RADIUS_KM,
 	loadAssociationHome,
 } from "@/features/association/association-loader";
-import { PageError, PagePending } from "@/features/association/page-states";
+import { PageError, PagePending } from "@/features/space/page-states";
 
 export const Route = createFileRoute("/association/")({
 	validateSearch: associationSearchSchema,

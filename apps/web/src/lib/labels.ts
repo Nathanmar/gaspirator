@@ -1,5 +1,5 @@
-import type { Storage } from "@/features/association/association-api";
 import type { SupplierType } from "@/features/auth/auth-api";
+import type { Storage } from "@/features/lots/lots-api";
 
 export const STORAGE_LABELS: Record<Storage, string> = {
 	ambient: "Ambiant",

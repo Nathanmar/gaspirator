@@ -1,6 +1,7 @@
+import { eyebrowClass, pageTitleClass } from "@/features/space/space-ui";
+
 import type { AssociationHomeData } from "./association-loader";
 import { CollectionsSection } from "./collections-section";
-import { eyebrowClass, pageTitleClass } from "./space-ui";
 import { SuppliersSection } from "./suppliers-section";
 
 export function AssociationHome({

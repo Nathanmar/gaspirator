@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { loadReservationHistory } from "@/features/association/association-loader";
 import { HistoryPage } from "@/features/association/history-page";
-import { PageError, PagePending } from "@/features/association/page-states";
+import { PageError, PagePending } from "@/features/space/page-states";
 
 export const Route = createFileRoute("/association/history")({
 	loader: () => loadReservationHistory(),

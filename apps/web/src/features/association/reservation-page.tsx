@@ -1,6 +1,15 @@
 import { ArrowUpRight, CircleCheck, Clock, MapPin } from "lucide-react";
 
 import type { GeoPoint } from "@/features/auth/auth-api";
+import { LotImage } from "@/features/lots/lot-image";
+import {
+	BackLink,
+	eyebrowClass,
+	labelClass,
+	PhoneLink,
+	pageTitleClass,
+	pillLinkClass,
+} from "@/features/space/space-ui";
 import {
 	formatAddress,
 	formatDate,
@@ -12,15 +21,6 @@ import {
 import { STORAGE_LABELS } from "@/lib/labels";
 
 import type { Reservation } from "./association-api";
-import { LotImage } from "./lot-image";
-import {
-	BackLink,
-	eyebrowClass,
-	labelClass,
-	PhoneLink,
-	pageTitleClass,
-	pillLinkClass,
-} from "./space-ui";
 
 // Google Maps universal link: opens the app on a phone, the website elsewhere.
 function directionsUrl({ latitude, longitude }: GeoPoint) {

@@ -3,26 +3,12 @@ import type {
 	SupplierSummary,
 } from "@/features/auth/auth-api";
 import { authorizedRequest } from "@/features/auth/authorized-request";
+import type { LotSummary } from "@/features/lots/lots-api";
 import type { Page } from "@/lib/api-client";
-
-export type QuantityUnit = "portions" | "kg" | "pieces";
-export type Storage = "ambient" | "refrigerated" | "frozen";
 
 export type SupplierSearchResult = SupplierSummary & {
 	distance_km: number;
 	available_lots_count: number;
-};
-
-export type LotSummary = {
-	id: number;
-	title: string;
-	unit: QuantityUnit;
-	divisible: boolean;
-	use_by_date: string;
-	storage: Storage;
-	pickup_start: string;
-	pickup_end: string;
-	supplier: SupplierSummary;
 };
 
 export type Reservation = {

@@ -2,8 +2,8 @@ import { createFileRoute, Outlet } from "@tanstack/react-router";
 
 import { SpaceLayout } from "@/components/space-layout";
 import { loadAssociationAccount } from "@/features/association/association-loader";
-import { PageError, PagePending } from "@/features/association/page-states";
 import { requireLogin } from "@/features/auth/auth-guard";
+import { PageError, PagePending } from "@/features/space/page-states";
 
 // Layout of the association space: checks the session and the association once, before the
 // pages below load their own data.

@@ -8,13 +8,13 @@ import {
 	ReserveMapCard,
 } from "@/components/landing/map/reserve-map-card";
 import type { GeoPoint } from "@/features/auth/auth-api";
+import { labelClass, PhoneLink } from "@/features/space/space-ui";
 import { formatAddress, formatDistance, pluralize } from "@/lib/format";
 import { SUPPLIER_TYPE_LABELS } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 
 import type { SupplierSearchResult } from "./association-api";
 import { RADIUS_OPTIONS } from "./association-loader";
-import { labelClass, PhoneLink } from "./space-ui";
 
 const segmentClass = (isActive: boolean) =>
 	cn(
