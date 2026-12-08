@@ -1,27 +1,21 @@
 name: Web CI
 
 # Template called by ci.yml when apps/web, apps/mobile or the JS workspace change.
+# Biome runs in lintci.yml.
 on:
   workflow_call:
-    inputs:
-      skipBiome:
-        description: Skip the Biome check on files changed since origin/develop (release PRs)
-        type: boolean
-        default: false
 
 permissions:
   contents: read
 
 jobs:
   ci:
-    name: Lint, Type Check & Build
+    name: Type Check, Tests & Build
     runs-on: ubuntu-24.04
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
-        with:
-          fetch-depth: 0 # Biome --changed compares with origin/develop
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
@@ -34,10 +28,6 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
-
-      - name: Biome
-        if: ${{ !inputs.skipBiome }}
-        run: pnpm exec biome ci --changed --since=origin/develop --no-errors-on-unmatched
 
       - name: Type check
         run: pnpm run check-types
