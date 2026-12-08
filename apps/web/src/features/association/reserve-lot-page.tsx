@@ -113,7 +113,8 @@ export function ReserveLotPage({ lot }: { lot: Lot }) {
 	const daySlots = days.find(([date]) => date === day)?.[1] ?? [];
 
 	return (
-		<div className="max-w-2xl">
+		// Centred in the page; the way back stays in the column, as a supplier name can be long.
+		<div className="mx-auto w-full max-w-3xl">
 			<BackLink
 				to="/association/suppliers/$supplierId"
 				params={{ supplierId: lot.supplier.id }}
