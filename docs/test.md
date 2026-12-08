@@ -29,6 +29,7 @@ apps/web/
     │       └── join-buttons.test.tsx
     ├── lib/
     │   ├── format.test.ts
+    │   ├── geo.test.ts
     │   └── local-time.test.ts
     └── features/
         ├── association/
@@ -37,6 +38,7 @@ apps/web/
         │   ├── association-loader.test.ts
         │   ├── history-page.test.tsx
         │   ├── reservation-page.test.tsx
+        │   ├── supplier-page.test.tsx
         │   └── suppliers-map.test.tsx
         ├── auth/
         │   ├── auth-api.test.ts
@@ -318,6 +320,8 @@ Appel d'une route réservée aux utilisateurs connectés. Le token d'accès dure
 | `listMyReservations()` | `GET /me/reservations` |
 | `listMyReservations({ per_page: 100 })` | `GET /me/reservations?per_page=100` |
 | `getReservation(3)` | `GET /reservations/3`, avec le code de collecte |
+| `getSupplier(3)` | `GET /suppliers/3`, avec le nombre de lots disponibles |
+| `listSupplierLots(3)` | `GET /suppliers/3/lots` : seulement les lots encore réservables |
 
 ### Loaders de l'espace association — `src/features/association/association-loader.ts`
 
@@ -331,6 +335,7 @@ L'espace est une route de mise en page (`routes/association/route.tsx`) : son `b
 | `loadAssociationHome(25)` | Réservations et fournisseurs à 25 km, en parallèle |
 | `loadReservationHistory` | `GET /me/reservations?per_page=100` (le maximum d'une page) |
 | `loadReservation(3)` | `GET /reservations/3` |
+| `loadSupplierPage(3)` | Le fournisseur et ses lots disponibles, en parallèle |
 | `?radius_km=25` | Gardé |
 | Autre rayon (`7`, `loin`) | Ignoré : rayon par défaut (10 km) |
 
@@ -353,13 +358,29 @@ Accueil de l'espace association (`/association`).
 
 ### `SuppliersMap` — `src/features/association/suppliers-map.tsx`
 
-Vue « Carte » : l'association au centre, chaque fournisseur dans sa vraie direction, à l'échelle du rayon. Elle tient la place de la future carte interactive (Google Maps), avec les mêmes entrées.
+Carte interactive (MapLibre) des fournisseurs autour de l'association. jsdom n'a pas WebGL : les tests remplacent `createReserveMap` et vérifient ce que la carte reçoit.
 
 | Cas | Résultat attendu |
 | --- | ---------------- |
-| Centre | « Vous » |
-| Placement | Un fournisseur au nord est au-dessus du centre, un fournisseur au sud-est en dessous à droite |
-| Sélection | Le plus proche d'abord ; toucher un point affiche sa fiche (`aria-pressed`, lien `tel:`) |
+| Cadrage | Centrée sur l'association, à l'échelle du rayon, déplaçable |
+| Épingles | Une par fournisseur, nommée avec sa distance (« Cantine du lycée Ampère, 350 m ») |
+| Compteurs | Nombre de fournisseurs et de lots |
+| Fournisseur sélectionné | Le plus proche d'abord, puis celui touché sur la carte ; nombre de lots disponibles, lien `tel:` |
+| « Voir les lots » | Mène à la fiche du fournisseur (`/association/suppliers/3`) |
+| Précédent, suivant | Parcourent les fournisseurs (en boucle) et déplacent la carte |
+| Zoom | Boutons « Zoomer » et « Dézoomer » |
+| Aucun fournisseur | La carte reste affichée, avec « Aucun fournisseur n'a de lot disponible à moins de 10 km. » |
+
+### `SupplierPage` — `src/features/association/supplier-page.tsx`
+
+Fiche d'un fournisseur vue par une association (`/association/suppliers/$supplierId`), ouverte par « Voir les lots » sur la carte.
+
+| Cas | Résultat attendu |
+| --- | ---------------- |
+| En-tête | Type, nom, adresse et distance depuis l'association (« 656 m ») ; liens « Itinéraire » (Google Maps) et téléphone ; retour vers les fournisseurs autour |
+| Lot en partie réservé | « 18 portions disponibles sur 30 », catégorie, conservation, créneau, DLC, « Allergènes : Lait, Gluten » |
+| Lot indivisible, sans allergène | « À prendre en entier », « Aucun allergène déclaré » |
+| Aucun lot | « Ce fournisseur n'a plus de lot disponible pour l'instant. » |
 
 ### `ReservationPage` — `src/features/association/reservation-page.tsx`
 
@@ -468,6 +489,14 @@ Page `/supplier/lots/new` et son formulaire (`src/features/lots/lot-form.tsx`). 
 | Date seule (DLC) | « mer. 4 nov. », sans décalage de fuseau |
 | Mois | « Novembre 2026 », à l'heure de Lyon (le 31 octobre à 23:30 UTC est déjà en novembre) |
 | Code de collecte | Deux groupes de trois chiffres (« 482 913 ») |
+
+### Distance et itinéraire — `src/lib/geo.ts`
+
+| Cas | Résultat attendu |
+| --- | ---------------- |
+| `distanceKm` d'un lieu à lui-même | 0 |
+| `distanceKm` de Paris à Lyon | 391,5 km à vol d'oiseau, dans les deux sens |
+| `directionsUrl` | Lien d'itinéraire Google Maps vers le lieu |
 
 ### Heure de Lyon — `src/lib/local-time.ts`
 
