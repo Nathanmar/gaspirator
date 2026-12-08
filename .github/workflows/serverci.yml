@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   server:
-    name: Server lint & tests (Python)
+    name: Server tests & contract (Python)
     runs-on: ubuntu-24.04
     defaults:
       run:
@@ -40,12 +40,11 @@ jobs:
           node-version: 24
       - name: Install dependencies
         run: uv sync --frozen --extra dev
-      - name: Ruff
-        run: uv run --frozen ruff check .
       - name: Migrations up to date
         run: uv run --frozen alembic upgrade head && uv run --frozen alembic check
         env:
           DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/postgres
+      # Also the contract test: every request goes through the Prism proxy, which checks it against openapi.yaml.
       - name: Pytest
         run: uv run --frozen pytest
 

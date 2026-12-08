@@ -101,6 +101,13 @@ Releases follow [Semantic Versioning](https://semver.org). When `develop` is mer
 
 The first release is `v0.1.0`. Each release creates the `vX.Y.Z` tag, a GitHub Release with the changelog, and the Docker images `X.Y.Z`, `X.Y`, `sha-<commit>` and `latest` on GHCR. Preview the changelog with `pnpm changelog`; the commit rules are in [CONTRIBUTING.md](CONTRIBUTING.md#committing-changes).
 
+Published images (every push on `main`, details in [docs/ci.md](docs/ci.md)):
+
+| Image  | Package                                                                                                 | Pull                                                  |
+| ------ | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| Server | [ghcr.io/nathanmar/gaspirator-server](https://github.com/Nathanmar/gaspirator/pkgs/container/gaspirator-server) | `docker pull ghcr.io/nathanmar/gaspirator-server:latest` |
+| Web    | [ghcr.io/nathanmar/gaspirator-web](https://github.com/Nathanmar/gaspirator/pkgs/container/gaspirator-web)       | `docker pull ghcr.io/nathanmar/gaspirator-web:latest`    |
+
 ## Backlog (MoSCoW)
 
 | Issue                                                    | User story                                   | Priority | Client                   |

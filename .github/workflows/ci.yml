@@ -57,32 +57,39 @@ jobs:
               - openapi.yaml
               - apps/server/**
 
-  web:
-    name: Web
-    needs: changes
+  # Chain: lint -> test-front + test-back (in parallel) -> build-web + build-server.
+  # The contract test runs inside test-back (pytest through the Prism proxy).
+  lint:
+    name: Lint
+    uses: ./.github/workflows/lintci.yml
+
+  test-front:
+    name: Test front
+    needs: [changes, lint]
     if: needs.changes.outputs.web == 'true'
     uses: ./.github/workflows/webci.yml
 
-  server:
-    name: Server
-    needs: changes
+  test-back:
+    name: Test back
+    needs: [changes, lint]
     if: needs.changes.outputs.server == 'true'
     uses: ./.github/workflows/serverci.yml
 
-  image-web:
-    name: Image web
-    needs: changes
-    if: needs.changes.outputs.web == 'true'
+  # A skipped test (part not changed) does not block the build, a failed one does.
+  build-web:
+    name: Build web
+    needs: [changes, test-front, test-back]
+    if: ${{ !cancelled() && !failure() && needs.changes.outputs.web == 'true' }}
     uses: ./.github/workflows/imageci.yml
     with:
       name: web
       context: .
       dockerfile: apps/web/Dockerfile.vite
 
-  image-server:
-    name: Image server
-    needs: changes
-    if: needs.changes.outputs.server == 'true'
+  build-server:
+    name: Build server
+    needs: [changes, test-front, test-back]
+    if: ${{ !cancelled() && !failure() && needs.changes.outputs.server == 'true' }}
     uses: ./.github/workflows/imageci.yml
     with:
       name: server

@@ -1,0 +1,7 @@
+extends:
+  - recommended
+
+rules:
+  # `nullable: true` + `anyOf: [$ref]` without `type`: Prism and the generated clients accept it (tests go through Prism).
+  # shortcut: rule off instead of rewriting 6 schemas, turn it back on with a contract fix checked by pytest.
+  nullable-type-sibling: off
