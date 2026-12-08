@@ -82,6 +82,11 @@ export function createLot(lot: LotCreate): Promise<Lot> {
 	return authorizedRequest("/lots", { method: "POST", body: lot });
 }
 
+/** `GET /lots/{id}`: a lot as it stands now, with what is left of it. */
+export function getLot(id: number): Promise<Lot> {
+	return authorizedRequest(`/lots/${id}`, { method: "GET" });
+}
+
 /** `GET /me/lots`: the supplier's lots, most recently published first. */
 export function listMyLots({
 	per_page,

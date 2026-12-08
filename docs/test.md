@@ -64,9 +64,12 @@ apps/web/
         │   ├── lot-schema.test.ts
         │   └── lots-api.test.ts
         └── supplier/
+            ├── pickup-confirmation-schema.test.ts
             ├── publish-lot-page.test.tsx
+            ├── supplier-api.test.ts
             ├── supplier-home.test.tsx
-            └── supplier-loader.test.ts
+            ├── supplier-loader.test.ts
+            └── supplier-lot-page.test.tsx
 ```
 
 - `test/` reproduit l'arborescence de `src/` : le test de `src/a/b.ts` est `test/a/b.test.ts`.
@@ -125,7 +128,7 @@ Le corps d'une `Response` ne se lit qu'une fois : appeler le code testé une seu
 
 ### Données : `test/fixtures/`
 
-`tokens` (réponse de `POST /auth/login`), `supplierRegistration`, `associationRegistration` et `createdRegistration` (requêtes et réponse de `POST /registration-requests`). `association.ts` : les comptes renvoyés par `GET /me` (`associationMe`, `supplierMe`, `adminMe`), des fournisseurs trouvés autour de l'association et des réservations (à venir, collectée), plus `firstPage(data)` pour une réponse paginée. `lots.ts` : le formulaire de publication rempli (`lotFormValues`), le corps de `POST /lots` qui lui correspond (`lotCreate`), des lots disponible, réservé et expiré, et `NOW`, l'instant auquel les tests de dates figent l'horloge. `admin.ts` : trois demandes d'inscription en attente (une cantine, une association, un supermarché) et `ADMIN_NOW`. Elles sont typées avec les types du contrat : si le contrat change, `check-types` le signale.
+`tokens` (réponse de `POST /auth/login`), `supplierRegistration`, `associationRegistration` et `createdRegistration` (requêtes et réponse de `POST /registration-requests`). `association.ts` : les comptes renvoyés par `GET /me` (`associationMe`, `supplierMe`, `adminMe`), des fournisseurs trouvés autour de l'association et des réservations (à venir, collectée), plus `firstPage(data)` pour une réponse paginée. `lots.ts` : le formulaire de publication rempli (`lotFormValues`), le corps de `POST /lots` qui lui correspond (`lotCreate`), des lots disponible, réservé et expiré, et `NOW`, l'instant auquel les tests de dates figent l'horloge. `admin.ts` : trois demandes d'inscription en attente (une cantine, une association, un supermarché) et `ADMIN_NOW`. `supplier.ts` : les réservations d'un lot telles que son fournisseur les reçoit, sans code de collecte (deux à remettre, une remise), et `PICKUP_NOW`, pendant le créneau. Elles sont typées avec les types du contrat : si le contrat change, `check-types` le signale.
 
 ### Figer l'horloge
 
@@ -419,11 +422,12 @@ Page d'une collecte (`/association/reservations/{id}`), à ouvrir en allant cher
 | Aucune | « Aucune collecte terminée pour l'instant. » |
 | Retour | « Mon espace » mène à `/association` |
 
-### `createLot` et `listMyLots` — `src/features/lots/lots-api.ts`
+### `createLot`, `getLot` et `listMyLots` — `src/features/lots/lots-api.ts`
 
 | Cas | Résultat attendu |
 | --- | ---------------- |
 | `createLot(lot)` | `POST /lots` avec le token et le lot en JSON, renvoie le lot créé |
+| `getLot(41)` | `GET /lots/41`, avec ce qu'il reste du lot |
 | `listMyLots()` | `GET /me/lots` |
 | `listMyLots({ per_page: 100 })` | `GET /me/lots?per_page=100` |
 
@@ -456,6 +460,7 @@ Même organisation que l'espace association : `routes/supplier/route.tsx` vérif
 | `loadSupplierAccount`, compte sans fournisseur | Redirection vers `/` |
 | Session expirée | « Votre session a expiré. Reconnectez-vous. », redirection vers `/login?role=supplier` |
 | `loadSupplierLots` | `GET /me/lots?per_page=100`, renvoie les lots |
+| `loadSupplierLot(41)` | `GET /lots/41` et `GET /lots/41/reservations`, en parallèle |
 
 ### `SupplierHome` — `src/features/supplier/supplier-home.tsx`
 
@@ -468,6 +473,7 @@ Accueil de l'espace fournisseur (`/supplier`).
 | Liste « Mes lots » | Dans l'ordre de l'API (le plus récent d'abord), avec statut, quantité, créneau, DLC et conservation |
 | Lot disponible en partie réservé | « 30 portions · reste 18 portions » |
 | Lot réservé ou expiré | Statut « Réservé » ou « Expiré », sans quantité restante |
+| « Voir les réservations » | Mène à la page du lot (`/supplier/lots/41`) ; « Voir le lot » quand rien n'en est réservé |
 | Aucun lot | « Aucun lot publié pour l'instant. » et un lien « Publier votre premier lot » |
 
 ### `PublishLotPage` — `src/features/supplier/publish-lot-page.tsx`
@@ -485,6 +491,39 @@ Page `/supplier/lots/new` et son formulaire en deux étapes (`src/features/lots/
 | 422 | Liste des champs refusés avec leur libellé (« Fin du créneau : … ») |
 | Serveur injoignable | Message de `NetworkError` |
 | Session expirée | Message de session expirée, redirection vers `/login?role=supplier` |
+
+### `listLotReservations` et `confirmReservation` — `src/features/supplier/supplier-api.ts`
+
+| Cas | Résultat attendu |
+| --- | ---------------- |
+| `listLotReservations(41)` | `GET /lots/41/reservations` |
+| `confirmReservation(3, { pickup_code: "482913" })` | `POST /reservations/3/confirm` avec ce corps |
+
+### `pickupConfirmationSchema` — `src/features/supplier/pickup-confirmation-schema.ts`
+
+| Cas | Résultat attendu |
+| --- | ---------------- |
+| « 482913 » | `{ pickup_code: "482913" }` |
+| « 482 913 », comme l'association le voit | Espaces retirées : `"482913"` |
+| Vide | « Saisissez le code de collecte. » |
+| « 48291 », « 4829134 », « 48291a » | « Le code compte 6 chiffres. » |
+
+### `SupplierLotPage` — `src/features/supplier/supplier-lot-page.tsx`
+
+Page d'un lot du fournisseur (`/supplier/lots/$lotId`), où il confirme les remises (US-05). Horloge figée au mardi 3 novembre 2026, 14:20 à Lyon, pendant le créneau.
+
+| Cas | Résultat attendu |
+| --- | ---------------- |
+| En-tête | Titre, créneau, « Réservé : 12 sur 30 portions », 2 à remettre, 1 remis, retour vers « Mes lots » |
+| Listes | « À remettre » par heure de passage (14:30, puis 15:15), avec la quantité et le téléphone de l'association ; « Remis » avec l'heure de la remise, sans bouton |
+| Bon code (« 482 913 ») | `POST /reservations/3/confirm` avec `{ pickup_code: "482913" }`, message « Remise confirmée : 8 portions pour Restos du Cœur Lyon 2. » |
+| « Confirmer la remise » | Le champ du code reçoit le focus |
+| Code vide, puis « 4829 » | « Saisissez le code de collecte. », puis « Le code compte 6 chiffres. », aucune requête |
+| 422 (code incorrect) | « Code incorrect. Vérifiez-le avec l'association… », le code reste dans le champ |
+| 429 (5 codes incorrects) | « Trop de codes incorrects : la remise est bloquée pendant 15 minutes au plus… » |
+| 409 (déjà remis) | Le message du serveur, puis la page recharge les réservations |
+| « Annuler » | Le champ se ferme, le bouton revient |
+| Aucune réservation | « Aucune réservation pour l'instant. » ; lot expiré : « Ce lot n'a pas été réservé à temps. » |
 
 ### API admin — `src/features/admin/admin-api.ts`
 

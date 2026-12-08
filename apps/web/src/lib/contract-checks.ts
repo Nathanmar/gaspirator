@@ -33,6 +33,7 @@ import type {
 	QuantityUnit,
 	Storage,
 } from "@/features/lots/lots-api";
+import type { PickupConfirmation } from "@/features/supplier/supplier-api";
 
 import type { Page } from "./api-client";
 import type { components } from "./contract.gen";
@@ -82,4 +83,5 @@ export type ContractChecks = [
 	Check<Matches<LotCreate, Schema["LotCreate"]>>,
 	Check<Matches<Reservation, Schema["Reservation"]>>,
 	Check<Matches<Page<never>["meta"], Schema["PageMeta"]>>,
+	Check<Matches<PickupConfirmation, Schema["PickupConfirmation"]>>,
 ];
